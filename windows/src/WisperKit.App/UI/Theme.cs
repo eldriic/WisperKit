@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
+using System.Windows.Markup;
 using System.Windows.Media;
 using System.Windows.Shapes;
 
@@ -28,7 +29,19 @@ internal static class Theme
     public static readonly FontFamily Font = new("Segoe UI Variable Text, Segoe UI");
     public static readonly FontFamily Icons = new("Segoe Fluent Icons, Segoe MDL2 Assets");
 
+    // Boutons et menus : fond noir translucide + contour blanc (plus de pilule grise).
+    public static readonly SolidColorBrush ButtonFill = Argb(0x8C, 0x00, 0x00, 0x00);
+    public static readonly SolidColorBrush ButtonStroke = Argb(0xD9, 0xFF, 0xFF, 0xFF);
+    public static readonly SolidColorBrush ButtonStrokeHover = Argb(0xFF, 0xFF, 0xFF, 0xFF);
+    public static readonly SolidColorBrush ButtonHover = Argb(0x1A, 0xFF, 0xFF, 0xFF);
+    public static readonly SolidColorBrush ButtonPressed = Argb(0x2E, 0xFF, 0xFF, 0xFF);
+    public static readonly SolidColorBrush MenuFill = Argb(0xEB, 0x0A, 0x0A, 0x0A);
+    public static readonly SolidColorBrush MenuStroke = Argb(0x8C, 0xFF, 0xFF, 0xFF);
+    public static readonly SolidColorBrush MenuHover = Argb(0x1F, 0xFF, 0xFF, 0xFF);
+    public static readonly SolidColorBrush MenuSeparator = Argb(0x26, 0xFF, 0xFF, 0xFF);
+
     private static SolidColorBrush Brush(byte r, byte g, byte b) => Freeze(new SolidColorBrush(Color.FromRgb(r, g, b)));
+    private static SolidColorBrush Argb(byte a, byte r, byte g, byte b) => Freeze(new SolidColorBrush(Color.FromArgb(a, r, g, b)));
     private static T Freeze<T>(T f) where T : Freezable { f.Freeze(); return f; }
 
     public static TextBlock Label(string text, double size = 13, Brush? color = null, FontWeight? weight = null) => new()
@@ -108,63 +121,155 @@ internal static class Theme
         return grid;
     }
 
-    /// <summary>Bouton en pilule grise.</summary>
+    /// <summary>Bouton en pilule : contour blanc sur fond noir translucide.
+    /// <paramref name="fill"/> sert de couleur d'accent (contour + teinte), ex. Theme.Blue pour l'action principale.</summary>
     public static Button PillButton(string text, Action onClick, Brush? foreground = null, Brush? fill = null, string? glyph = null)
     {
         var content = new StackPanel { Orientation = Orientation.Horizontal };
         if (glyph is not null)
         {
             var g = Icon(glyph, 11, foreground ?? Text);
-            g.Margin = new Thickness(0, 0, 6, 0);
+            g.Margin = new Thickness(0, 0, 7, 0);
             content.Children.Add(g);
         }
-        content.Children.Add(Label(text, 12, foreground ?? Text));
-        var button = new Button { Content = content, Cursor = Cursors.Hand, Template = PillTemplate(fill ?? Pill) };
+        content.Children.Add(PillLabel(text, foreground ?? Text));
+        var button = new Button { Content = content, Cursor = Cursors.Hand, Template = PillTemplate(fill) };
         button.Click += (_, _) => onClick();
         return button;
     }
 
-    /// <summary>Menu déroulant en pilule (libellé + chevron).</summary>
+    /// <summary>Menu déroulant en pilule (libellé + chevron), avec coche à droite de l'option choisie.</summary>
     public static Button PillMenu<T>(T selection, IReadOnlyList<(T Value, string Label)> options, Action<T> onSelect)
     {
         var current = options.FirstOrDefault(o => Equals(o.Value, selection)).Label ?? "";
         var content = new StackPanel { Orientation = Orientation.Horizontal };
-        content.Children.Add(Label(current, 12));
-        var chevron = Icon("", 9, Text);
-        chevron.Margin = new Thickness(7, 1, 0, 0);
+        content.Children.Add(PillLabel(current, Text));
+        var chevron = Icon("", 10, Text);
+        chevron.Margin = new Thickness(9, 2, 0, 0);
         content.Children.Add(chevron);
-        var button = new Button { Content = content, Cursor = Cursors.Hand, Template = PillTemplate(Pill) };
-        var menu = new ContextMenu
+        var button = new Button { Content = content, Cursor = Cursors.Hand, Template = PillTemplate(null) };
+        var menu = DropdownMenu(selection, options, onSelect);
+        menu.PlacementTarget = button;
+        button.Click += (_, _) =>
         {
-            Background = Popover,
-            Foreground = Text,
-            BorderBrush = PopoverStroke,
-            FontFamily = Font,
-            PlacementTarget = button,
-            Placement = PlacementMode.Bottom,
+            menu.MinWidth = Math.Max(210, button.ActualWidth + 16);
+            menu.IsOpen = true;
         };
-        foreach (var (value, label) in options)
-        {
-            var item = new MenuItem { Header = label, IsChecked = Equals(value, selection), Foreground = Text, Background = Popover };
-            item.Click += (_, _) => onSelect(value);
-            menu.Items.Add(item);
-        }
-        button.Click += (_, _) => menu.IsOpen = true;
         return button;
     }
 
-    private static ControlTemplate PillTemplate(Brush fill)
+    /// <summary>Liste déroulante (contour blanc, fond noir translucide, coche à droite).</summary>
+    public static ContextMenu DropdownMenu<T>(T selection, IReadOnlyList<(T Value, string Label)> options, Action<T> onSelect)
     {
-        var border = new FrameworkElementFactory(typeof(Border));
-        border.SetValue(Border.BackgroundProperty, fill);
-        border.SetValue(Border.CornerRadiusProperty, new CornerRadius(999));
-        border.SetValue(Border.PaddingProperty, new Thickness(12, 6, 12, 6));
-        var presenter = new FrameworkElementFactory(typeof(ContentPresenter));
-        presenter.SetValue(FrameworkElement.HorizontalAlignmentProperty, HorizontalAlignment.Center);
-        presenter.SetValue(FrameworkElement.VerticalAlignmentProperty, VerticalAlignment.Center);
-        border.AppendChild(presenter);
-        return new ControlTemplate(typeof(Button)) { VisualTree = border };
+        var menu = new ContextMenu
+        {
+            Template = MenuTemplate,
+            FontFamily = Font,
+            Placement = PlacementMode.Bottom,
+            VerticalOffset = 2,
+            HorizontalOffset = -8,
+            HasDropShadow = false,
+        };
+        foreach (var (value, label) in options)
+        {
+            var item = new MenuItem { Header = label, IsChecked = Equals(value, selection), Template = MenuItemTemplate };
+            item.Click += (_, _) => onSelect(value);
+            menu.Items.Add(item);
+        }
+        return menu;
     }
+
+    private static TextBlock PillLabel(string text, Brush color)
+    {
+        var t = Label(text, 13, color, FontWeights.Medium);
+        t.TextWrapping = TextWrapping.NoWrap;
+        return t;
+    }
+
+    private static string Hex(Brush b) => ((SolidColorBrush)b).Color.ToString();
+
+    private static ControlTemplate PillTemplate(Brush? accent)
+    {
+        // Variante accent : contour de la couleur d'accent + légère teinte du fond.
+        var stroke = accent is null ? Hex(ButtonStroke) : Hex(accent);
+        var strokeHover = accent is null ? Hex(ButtonStrokeHover) : Hex(accent);
+        var fill = Hex(ButtonFill);
+        var hover = Hex(ButtonHover);
+        var pressed = Hex(ButtonPressed);
+        if (accent is SolidColorBrush a)
+        {
+            fill = Color.FromArgb(0x33, a.Color.R, a.Color.G, a.Color.B).ToString();
+            hover = Color.FromArgb(0x4D, a.Color.R, a.Color.G, a.Color.B).ToString();
+            pressed = Color.FromArgb(0x66, a.Color.R, a.Color.G, a.Color.B).ToString();
+        }
+        return (ControlTemplate)XamlReader.Parse($$"""
+            <ControlTemplate TargetType="Button"
+                xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+              <Border x:Name="bd" Background="{{fill}}" BorderBrush="{{stroke}}" BorderThickness="1"
+                      Height="34" CornerRadius="17" Padding="15,0,15,0" SnapsToDevicePixels="True">
+                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+              </Border>
+              <ControlTemplate.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                  <Setter TargetName="bd" Property="Background" Value="{{hover}}"/>
+                  <Setter TargetName="bd" Property="BorderBrush" Value="{{strokeHover}}"/>
+                </Trigger>
+                <Trigger Property="IsPressed" Value="True">
+                  <Setter TargetName="bd" Property="Background" Value="{{pressed}}"/>
+                </Trigger>
+                <Trigger Property="IsKeyboardFocused" Value="True">
+                  <Setter TargetName="bd" Property="BorderBrush" Value="{{strokeHover}}"/>
+                </Trigger>
+                <Trigger Property="IsEnabled" Value="False">
+                  <Setter TargetName="bd" Property="Opacity" Value="0.4"/>
+                </Trigger>
+              </ControlTemplate.Triggers>
+            </ControlTemplate>
+            """);
+    }
+
+    private static readonly ControlTemplate MenuTemplate = (ControlTemplate)XamlReader.Parse($$"""
+        <ControlTemplate TargetType="ContextMenu"
+            xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+            xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+          <Border Margin="8,6,8,14" Background="{{Hex(MenuFill)}}" BorderBrush="{{Hex(MenuStroke)}}" BorderThickness="1"
+                  CornerRadius="16" Padding="6" SnapsToDevicePixels="True">
+            <Border.Effect>
+              <DropShadowEffect BlurRadius="18" ShadowDepth="4" Direction="270" Opacity="0.55" Color="Black"/>
+            </Border.Effect>
+            <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Cycle"/>
+          </Border>
+        </ControlTemplate>
+        """);
+
+    private static readonly ControlTemplate MenuItemTemplate = (ControlTemplate)XamlReader.Parse($$"""
+        <ControlTemplate TargetType="MenuItem"
+            xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+            xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+          <Border x:Name="bd" Background="Transparent" CornerRadius="10" Padding="14,9,12,9" Cursor="Hand">
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+              </Grid.ColumnDefinitions>
+              <ContentPresenter ContentSource="Header" VerticalAlignment="Center"
+                                TextElement.Foreground="{{Hex(Text)}}" TextElement.FontSize="13.5"/>
+              <TextBlock x:Name="check" Grid.Column="1" Text="&#xE73E;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
+                         FontSize="12" Foreground="{{Hex(Text)}}" Margin="24,0,0,0" VerticalAlignment="Center"
+                         Visibility="Hidden"/>
+            </Grid>
+          </Border>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsChecked" Value="True">
+              <Setter TargetName="check" Property="Visibility" Value="Visible"/>
+            </Trigger>
+            <Trigger Property="IsHighlighted" Value="True">
+              <Setter TargetName="bd" Property="Background" Value="{{Hex(MenuHover)}}"/>
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+        """);
 }
 
 /// <summary>Interrupteur bleu dessiné à la main (identique au style macOS des maquettes).</summary>

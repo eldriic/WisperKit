@@ -168,10 +168,17 @@ internal static class Snapshots
             controller.ShowUpdateForSnapshots(update);
             Save(TrayMenu.Build(controller, () => { }, () => { }, () => { }, () => { }),
                  System.IO.Path.Combine(directory, $"tray-update-{lang}.png"));
+            // Liste déroulante ouverte (rendue hors popup).
+            var dropdown = Theme.DropdownMenu("auto",
+                [("auto", Localizer.L("Auto-detect")), ("en", Localizer.L("English")), ("fr", Localizer.L("French"))], _ => { });
+            dropdown.MinWidth = 220;
+            Save(dropdown, // un ContextMenu ne peut pas avoir de parent : rendu seul
+
+                 System.IO.Path.Combine(directory, $"dropdown-{lang}.png"));
             var updateWindow = new UpdateWindow(controller, update);
             var updateBody = (FrameworkElement)updateWindow.Content;
             updateWindow.Content = null;
-            Save(new Border { Background = Theme.Popover, Child = updateBody, Width = 460 },
+            Save(new Border { Background = Theme.Background, Child = updateBody, Width = 460 },
                  System.IO.Path.Combine(directory, $"update-{lang}.png"));
             updateWindow.Close();
             controller.ShowUpdateForSnapshots(null);

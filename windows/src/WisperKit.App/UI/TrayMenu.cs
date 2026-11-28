@@ -51,16 +51,16 @@ internal static class TrayMenu
             Child = stack,
             Width = 280,
             Padding = new Thickness(6),
-            Background = Theme.Popover,
-            BorderBrush = Theme.PopoverStroke,
+            Background = Theme.MenuFill,
+            BorderBrush = Theme.MenuStroke,
             BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(12),
+            CornerRadius = new CornerRadius(16),
         };
     }
 
     private static UIElement Separator() => new Border
     {
-        Height = 1, Background = Theme.PopoverStroke, Margin = new Thickness(10, 4, 10, 4),
+        Height = 1, Background = Theme.MenuSeparator, Margin = new Thickness(10, 4, 10, 4),
     };
 
     private static Border Item(string glyph, string title, string? shortcut, string? subtitle, bool enabled, Action action,
@@ -95,13 +95,13 @@ internal static class TrayMenu
         {
             Child = grid,
             Padding = new Thickness(10, 7, 10, 7),
-            CornerRadius = new CornerRadius(8),
+            CornerRadius = new CornerRadius(10),
             Background = Brushes.Transparent,
             Cursor = enabled ? Cursors.Hand : Cursors.Arrow,
         };
         if (enabled)
         {
-            item.MouseEnter += (_, _) => item.Background = Theme.PopoverStroke;
+            item.MouseEnter += (_, _) => item.Background = Theme.MenuHover;
             item.MouseLeave += (_, _) => item.Background = Brushes.Transparent;
             item.MouseLeftButtonUp += (_, _) => action();
         }
