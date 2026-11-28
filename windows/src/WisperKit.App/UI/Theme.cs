@@ -152,7 +152,13 @@ internal static class Theme
         menu.PlacementTarget = button;
         button.Click += (_, _) =>
         {
-            menu.MinWidth = Math.Max(210, button.ActualWidth + 16);
+            // Largeur fixe + bord droit aligné sur le bouton : le menu s'ouvre vers la gauche, dans la fenêtre.
+            // (8 px = marge de l'ombre dans MenuTemplate.)
+            // Largeur = celle du texte le plus long (au moins celle du bouton) : pas de grand vide avant la coche.
+            menu.ApplyTemplate();
+            menu.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+            menu.Width = Math.Max(menu.DesiredSize.Width, button.ActualWidth + 16);
+            menu.HorizontalOffset = button.ActualWidth - menu.Width + 8;
             menu.IsOpen = true;
         };
         return button;
@@ -167,7 +173,6 @@ internal static class Theme
             FontFamily = Font,
             Placement = PlacementMode.Bottom,
             VerticalOffset = 2,
-            HorizontalOffset = -8,
             HasDropShadow = false,
         };
         foreach (var (value, label) in options)
@@ -256,7 +261,7 @@ internal static class Theme
               <ContentPresenter ContentSource="Header" VerticalAlignment="Center"
                                 TextElement.Foreground="{{Hex(Text)}}" TextElement.FontSize="13.5"/>
               <TextBlock x:Name="check" Grid.Column="1" Text="&#xE73E;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
-                         FontSize="12" Foreground="{{Hex(Text)}}" Margin="24,0,0,0" VerticalAlignment="Center"
+                         FontSize="12" Foreground="{{Hex(Text)}}" Margin="16,0,0,0" VerticalAlignment="Center"
                          Visibility="Hidden"/>
             </Grid>
           </Border>

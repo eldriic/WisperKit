@@ -222,5 +222,7 @@ internal static partial class NativeMethods
     {
         var on = 1;
         DwmSetWindowAttribute(hwnd, 20, ref on, sizeof(int)); // DWMWA_USE_IMMERSIVE_DARK_MODE
+        var round = 2;
+        DwmSetWindowAttribute(hwnd, 33, ref round, sizeof(int)); // DWMWA_WINDOW_CORNER_PREFERENCE = arrondi (Windows 11)
     }
 }

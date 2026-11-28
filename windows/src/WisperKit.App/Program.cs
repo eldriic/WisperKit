@@ -171,7 +171,6 @@ internal static class Snapshots
             // Liste déroulante ouverte (rendue hors popup).
             var dropdown = Theme.DropdownMenu("auto",
                 [("auto", Localizer.L("Auto-detect")), ("en", Localizer.L("English")), ("fr", Localizer.L("French"))], _ => { });
-            dropdown.MinWidth = 220;
             Save(dropdown, // un ContextMenu ne peut pas avoir de parent : rendu seul
 
                  System.IO.Path.Combine(directory, $"dropdown-{lang}.png"));

@@ -4,6 +4,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
+using System.Windows.Shell;
 using WisperKit.App.Platform;
 using WisperKit.Core;
 using static WisperKit.Core.Localizer;
@@ -41,7 +42,7 @@ internal sealed class SettingsWindow : Window
         root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(200) });
         root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1) });
         root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        _sidebar.Margin = new Thickness(8, 16, 8, 14);
+        _sidebar.Margin = new Thickness(8, 52, 8, 14); // sous la zone de déplacement de la fenêtre
         root.Children.Add(_sidebar);
         var divider = new Border { Background = new SolidColorBrush(Color.FromRgb(0x1C, 0x1C, 0x1C)) };
         Grid.SetColumn(divider, 1);
@@ -49,6 +50,71 @@ internal sealed class SettingsWindow : Window
         var scroll = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = _content };
         Grid.SetColumn(scroll, 2);
         root.Children.Add(scroll);
+
+        // Pas de barre de titre Windows : le contenu monte jusqu'en haut (comme sur macOS),
+        // seuls les boutons réduire / agrandir / fermer restent, dessinés par l'app.
+        WindowChrome.SetWindowChrome(this, new WindowChrome
+        {
+            CaptionHeight = 40,
+            ResizeBorderThickness = new Thickness(6),
+            GlassFrameThickness = new Thickness(0),
+            CornerRadius = new CornerRadius(0),
+            UseAeroCaptionButtons = false,
+        });
+        // Fondu noir en haut de la page : le contenu qui défile s'efface sous les boutons au lieu de passer dessous.
+        var fade = new System.Windows.Shapes.Rectangle
+        {
+            Height = 56,
+            VerticalAlignment = VerticalAlignment.Top,
+            IsHitTestVisible = false,
+            Fill = new LinearGradientBrush
+            {
+                StartPoint = new Point(0.5, 0), EndPoint = new Point(0.5, 1),
+                GradientStops =
+                {
+                    new GradientStop(Theme.BackgroundColor, 0),
+                    new GradientStop(Theme.BackgroundColor, 0.55),
+                    new GradientStop(Color.FromArgb(0, 0, 0, 0), 1),
+                },
+            },
+        };
+        Grid.SetColumn(fade, 2);
+        root.Children.Add(fade);
+        // Logo + nom en haut à gauche, dans la zone de déplacement.
+        var brand = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            HorizontalAlignment = HorizontalAlignment.Left,
+            VerticalAlignment = VerticalAlignment.Top,
+            Margin = new Thickness(18, 11, 0, 0),
+        };
+        brand.Children.Add(new Image
+        {
+            Source = new System.Windows.Media.Imaging.BitmapImage(new Uri("pack://application:,,,/Assets/icon-256.png")),
+            Width = 18, Height = 18, Margin = new Thickness(0, 0, 8, 0),
+        });
+        var brandName = Theme.Label("WisperKit", 12.5, weight: FontWeights.SemiBold);
+        brandName.VerticalAlignment = VerticalAlignment.Center;
+        brand.Children.Add(brandName);
+        root.Children.Add(brand);
+        var caption = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            HorizontalAlignment = HorizontalAlignment.Right,
+            VerticalAlignment = VerticalAlignment.Top,
+        };
+        var maximize = CaptionButton("", () => WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized);
+        caption.Children.Add(CaptionButton("", () => WindowState = WindowState.Minimized));
+        caption.Children.Add(maximize);
+        caption.Children.Add(CaptionButton("", Close, isClose: true));
+        Grid.SetColumnSpan(caption, 3);
+        root.Children.Add(caption);
+        StateChanged += (_, _) =>
+        {
+            // Agrandie, la fenêtre déborde de l'écran de l'épaisseur du cadre : on compense.
+            root.Margin = WindowState == WindowState.Maximized ? new Thickness(8) : new Thickness(0);
+            ((TextBlock)maximize.Child).Text = WindowState == WindowState.Maximized ? "" : "";
+        };
         Content = root;
 
         app.Changed += Refresh;
@@ -65,6 +131,32 @@ internal sealed class SettingsWindow : Window
 
     private void Refresh() => Dispatcher.BeginInvoke(Rebuild);
 
+    /// <summary>Bouton de légende (réduire / agrandir / fermer) façon Windows 11, sur fond noir.</summary>
+    private static Border CaptionButton(string glyph, Action onClick, bool isClose = false)
+    {
+        var hover = isClose ? new SolidColorBrush(Color.FromRgb(0xC4, 0x2B, 0x1C)) : Theme.ButtonHover;
+        var button = new Border
+        {
+            Width = 46,
+            Height = 36,
+            Background = Brushes.Transparent,
+            Child = new TextBlock
+            {
+                Text = glyph,
+                FontFamily = Theme.Icons,
+                FontSize = 10,
+                Foreground = Theme.Text,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center,
+            },
+        };
+        WindowChrome.SetIsHitTestVisibleInChrome(button, true);
+        button.MouseEnter += (_, _) => button.Background = hover;
+        button.MouseLeave += (_, _) => button.Background = Brushes.Transparent;
+        button.MouseLeftButtonUp += (_, _) => onClick();
+        return button;
+    }
+
     public void Rebuild()
     {
         if (_recording) return; // ne pas effacer le message « appuie sur le nouveau raccourci »
@@ -80,7 +172,7 @@ internal sealed class SettingsWindow : Window
                  })
             _sidebar.Children.Add(SidebarItem(page, glyph, title));
 
-        var body = new StackPanel { Margin = new Thickness(28, 24, 28, 28) };
+        var body = new StackPanel { Margin = new Thickness(28, 40, 28, 28) };
         body.Children.Add(WithMargin(Theme.Label(PageTitle(_page), 24), new Thickness(0, 0, 0, 18)));
         switch (_page)
         {

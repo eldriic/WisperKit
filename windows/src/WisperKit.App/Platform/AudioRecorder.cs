@@ -78,7 +78,8 @@ internal sealed class AudioRecorder : IAudioRecorder
         lock (_lock)
         {
             _samples.AddRange(chunk);
-            _level = _meter.Next(chunk);
+            _meter.Next(chunk);
+            _level = _meter.Loudness; // volume réel : l'indicateur suit la voix basse ou forte
             _tail?.Set();
         }
     }

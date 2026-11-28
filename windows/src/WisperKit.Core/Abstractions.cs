@@ -92,6 +92,10 @@ public sealed class LevelMeter
     private double _peak = double.NegativeInfinity; // suit d'abord le bruit de fond + MinSpan
 
     public double FloorDb => _floor;
+    /// <summary>Volume réel de la voix (0 = bruit de fond, 1 = voix forte) : contrairement à la valeur de
+    /// <see cref="Next"/>, pas de gain automatique, donc parler bas ou fort se voit dans l'indicateur.</summary>
+    public float Loudness { get; private set; }
+    private const double LoudSpan = 36;       // dB au-dessus du seuil pour atteindre 1 (voix forte)
     /// <summary>Crête depuis <see cref="BeginSession"/>, pour le journal de diagnostic.</summary>
     public double SessionPeakDb { get; private set; } = -140;
 
@@ -104,6 +108,7 @@ public sealed class LevelMeter
         SessionPeakDb = Math.Max(SessionPeakDb, db);
         _floor = db < _floor ? db : _floor + FloorRise;
         _peak = Math.Max(db, Math.Max(_peak - PeakFall, _floor + MinSpan));
+        Loudness = (float)Math.Clamp((db - _floor - Gate) / LoudSpan, 0, 1);
         var level = Math.Clamp((db - _floor - Gate) / (_peak - _floor - Gate), 0, 1);
         return (float)Math.Pow(level, 0.8);
     }
