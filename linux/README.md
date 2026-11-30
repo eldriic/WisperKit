@@ -17,7 +17,7 @@ or the processor), and no audio ever leaves your computer.
 Requirements: a 64-bit Linux desktop (tested on Ubuntu 26.04 with Hyprland), PipeWire or PulseAudio,
 ~1 GB of free disk space for the default model.
 
-**Ubuntu / Debian** — download `wisperkit_<version>_amd64.deb` from the
+**Ubuntu 26.04+ / Debian 13+** — download `wisperkit_<version>_amd64.deb` from the
 [latest release](https://github.com/eldriic/WisperKit/releases/latest), then:
 
 ```bash
