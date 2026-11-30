@@ -1,0 +1,78 @@
+name: Linux
+
+on:
+  push:
+    branches: [main, "feat/**"]
+    paths: ["linux/**", ".github/workflows/linux.yml"]
+  pull_request:
+    paths: ["linux/**", ".github/workflows/linux.yml"]
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: linux-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    # La plus ancienne Ubuntu prise en charge : le binaire marche aussi sur les versions suivantes.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: linux
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: System libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libgtk-4-dev libadwaita-1-dev libgtk4-layer-shell-dev \
+            libvulkan-dev glslc cmake clang pkg-config
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: linux
+
+      - name: Version
+        id: version
+        run: |
+          if [ "${{ github.event_name }}" = "release" ]; then v="${{ github.event.release.tag_name }}"; v="${v#v}"; else v=$(grep -m1 '^version' Cargo.toml | cut -d'"' -f2); fi
+          echo "value=$v" >> "$GITHUB_OUTPUT"
+          sed -i "0,/^version = .*/s//version = \"$v\"/" Cargo.toml
+
+      - name: Tests
+        run: cargo test --release
+
+      - name: Build
+        run: cargo build --release
+
+      - name: Packages (.tar.gz, .deb)
+        run: |
+          v=${{ steps.version.outputs.value }}
+          mkdir -p dist "stage/wisperkit-$v"
+          cp target/release/wisperkit data/com.eldriic.WisperKit.desktop assets/icon-256.png README.md "stage/wisperkit-$v/"
+          cp Scripts/install-binary.sh "stage/wisperkit-$v/install.sh"
+          tar -C stage -czf "dist/wisperkit-$v-linux-x86_64.tar.gz" "wisperkit-$v"
+          cargo install cargo-deb --locked
+          cargo deb --no-build --output "dist/wisperkit_${v}_amd64.deb"
+          (cd dist && sha256sum * | tee SHA256SUMS)
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wisperkit-linux-${{ steps.version.outputs.value }}
+          path: linux/dist/*
+          if-no-files-found: error
+
+      - name: Attach packages to the release
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ github.event.release.tag_name }}" dist/*.tar.gz dist/*.deb --clobber

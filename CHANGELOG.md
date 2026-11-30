@@ -2,6 +2,13 @@
 
 All notable changes to WisperKit are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- **Linux version** (`linux/`): a native tray app written in Rust with GTK 4 / libadwaita, with the same features as macOS and Windows — the same Whisper models through whisper.cpp, on the graphics card via Vulkan (AMD, Intel, NVIDIA) or the processor; the floating wave indicator (Wayland layer-shell: Hyprland, Sway, KDE…); Toggle or Hold mode; paste with clipboard restore (Ctrl+Shift+V in terminals) or clipboard-free typing via `wtype`, `ydotool` or `xdotool`; Translate to English; English and French interface; start with the session.
+- Wayland doesn't let apps listen to the keyboard: the shortcut is set in the desktop and runs `wisperkit toggle`, or `wisperkit press` / `release` for push-to-talk (Hyprland, Sway). The **Shortcut** settings page shows the lines for your desktop, and on Hyprland **Esc** cancels a dictation.
+- Packages: `.deb` and `.tar.gz` built by the new Linux CI and attached to releases.
+
 ## [0.3.0] - 2026-11-27
 
 Updating from 0.2.1 or earlier is manual (download the new version, or `brew upgrade --cask wisperkit`); from 0.3.0 on, WisperKit updates itself.

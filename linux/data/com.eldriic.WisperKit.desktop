@@ -1,0 +1,20 @@
+[Desktop Entry]
+Type=Application
+Name=WisperKit
+GenericName=Dictation
+GenericName[fr]=Dictée
+Comment=Private, on-device dictation: press a shortcut, speak, and the text appears at your cursor
+Comment[fr]=Dictée privée sur ton ordinateur : un raccourci, tu parles, le texte s'écrit au curseur
+Exec=wisperkit
+Icon=wisperkit
+Terminal=false
+Categories=Utility;Accessibility;AudioVideo;
+Keywords=dictation;speech;voice;whisper;transcription;dictée;voix;
+StartupNotify=false
+SingleMainWindow=true
+Actions=Toggle;
+
+[Desktop Action Toggle]
+Name=Start / stop dictation
+Name[fr]=Lancer / arrêter la dictée
+Exec=wisperkit toggle

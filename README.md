@@ -4,12 +4,13 @@
 
 # WisperKit
 
-**Private, on-device dictation for macOS and Windows — press a shortcut, speak, and your words appear wherever your cursor is.**
+**Private, on-device dictation for macOS, Windows and Linux — press a shortcut, speak, and your words appear wherever your cursor is.**
 
 [![Release](https://img.shields.io/github/v/release/eldriic/WisperKit?style=flat-square)](https://github.com/eldriic/WisperKit/releases/latest)
 [![CI](https://img.shields.io/github/actions/workflow/status/eldriic/WisperKit/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/eldriic/WisperKit/actions/workflows/ci.yml)
 ![macOS 15+](https://img.shields.io/badge/macOS-15%2B-black?style=flat-square&logo=apple)
 ![Windows 10/11](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?style=flat-square&logo=windows)
+![Linux](https://img.shields.io/badge/Linux-Wayland%20%7C%20X11-FCC624?style=flat-square&logo=linux&logoColor=black)
 ![Swift 6](https://img.shields.io/badge/Swift-6-F05138?style=flat-square&logo=swift&logoColor=white)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](LICENSE)
 
@@ -17,7 +18,7 @@
 
 **[wisperkit.eldriic.com](https://wisperkit.eldriic.com)**
 
-[Install](#install) · [Windows](#windows) · [Usage](#usage) · [Privacy](#privacy) · [Troubleshooting](#troubleshooting) · [Build from source](#build-from-source) · [En français](#en-français)
+[Install](#install) · [Windows](#windows) · [Linux](#linux) · [Usage](#usage) · [Privacy](#privacy) · [Troubleshooting](#troubleshooting) · [Build from source](#build-from-source) · [En français](#en-français)
 
 </div>
 
@@ -98,6 +99,20 @@ WisperKit lives in the notification area (click the icon for the menu). No Acces
 New versions are offered in the menu (**Update available**) and with a notification: WisperKit downloads the installer, checks its signed SHA-256, then installs it and reopens.
 
 `winget install eldriic.WisperKit` will be available once the package is accepted in the winget repository.
+
+## Linux
+
+WisperKit for Linux is a native tray app (Rust, GTK 4 / libadwaita) with the same features: auto-insert or clipboard-free typing, the wave indicator, Toggle or Hold mode, English/French interface and the same models via [whisper.cpp](https://github.com/ggml-org/whisper.cpp) — on the CPU or the GPU through Vulkan (AMD, Intel, NVIDIA). Works on Wayland (Hyprland, Sway, KDE, GNOME…) and X11.
+
+1. Download `wisperkit_<version>_amd64.deb` from the [latest release](https://github.com/eldriic/WisperKit/releases/latest) and install it with `sudo apt install ./wisperkit_*_amd64.deb wtype wl-clipboard` (other distributions: the `.tar.gz` and its `install.sh`, no sudo).
+2. Launch **WisperKit** from your app menu: the model (`large-v3-turbo`, ~550 MB) downloads once and the settings open on the **Shortcut** page.
+3. Wayland doesn't let apps listen to the keyboard, so you add the shortcut in your desktop; it runs `wisperkit toggle` (or `wisperkit press` / `release` for push-to-talk on Hyprland and Sway). On Hyprland:
+   ```ini
+   bind  = CTRL ALT, D, exec, wisperkit press
+   bindr = CTRL ALT, D, exec, wisperkit release
+   ```
+
+Text is inserted with `wtype` (Hyprland, Sway…), `ydotool` (GNOME, KDE) or `xdotool` (X11). Details, other desktops and troubleshooting: [linux/README.md](linux/README.md).
 
 ## Usage
 
@@ -195,6 +210,14 @@ dotnet publish src/WisperKit.App -c Release -r win-x64 --self-contained -o publi
 
 The installer is built with [Inno Setup](https://jrsoftware.org/isinfo.php) (`installer/WisperKit.iss`) by the Windows CI, which also renders every screen to PNG (`WisperKit.exe --snapshots <dir>`). French translations are shared with the macOS app: `python3 windows/Scripts/sync-strings.py`.
 
+**Linux** — requires Rust and the GTK 4 / libadwaita / gtk4-layer-shell development packages (see [linux/README.md](linux/README.md#install)).
+
+```bash
+cd linux
+cargo test
+./Scripts/install.sh           # builds (Vulkan GPU) and installs into ~/.local/bin
+```
+
 <details>
 <summary>Project layout</summary>
 
@@ -205,6 +228,7 @@ Tests/                   Swift Testing suites (WK_INTEGRATION=1 runs a real tran
 Scripts/                 build.sh (build/install) and release.sh (DMG + Homebrew cask)
 Casks/                   Homebrew cask template
 windows/                 Windows app: WisperKit.Core (portable, tested on macOS too), WisperKit.App (WPF), installer, winget
+linux/                   Linux app (Rust, GTK 4 / libadwaita, whisper-rs): tray, indicator, settings, .deb
 ```
 
 Debug builds also accept `--snapshots <dir>` (renders every screen to PNG) and `--selftest <seconds> [--paste <bundle id>]` (microphone → model → clipboard, end to end).
@@ -224,6 +248,7 @@ WisperKit was **vibe-coded**: designed and built through conversation with an AI
 - [Whisper](https://github.com/openai/whisper) by OpenAI — speech recognition models (MIT)
 - [WhisperKit](https://github.com/argmaxinc/WhisperKit) by Argmax — Core ML inference on Apple Silicon (MIT)
 - [KeyboardShortcuts](https://github.com/sindresorhus/KeyboardShortcuts) by Sindre Sorhus — global shortcut recorder (MIT)
+- Linux: [whisper-rs](https://codeberg.org/tazz4843/whisper-rs) (Unlicense), [gtk4-rs](https://gtk-rs.org) (MIT), [libadwaita](https://gitlab.gnome.org/GNOME/libadwaita) (LGPL), [gtk4-layer-shell](https://github.com/wmww/gtk4-layer-shell) (MIT), [ksni](https://github.com/iovxw/ksni) (Unlicense)
 - Windows: [whisper.cpp](https://github.com/ggerganov/whisper.cpp) (MIT), [Whisper.net](https://github.com/sandrohanea/whisper.net) (MIT), [NAudio](https://github.com/naudio/NAudio) (MIT), [H.NotifyIcon](https://github.com/HavenDV/H.NotifyIcon) (MIT)
 
 ## License
@@ -234,7 +259,7 @@ WisperKit was **vibe-coded**: designed and built through conversation with an AI
 
 ## En français
 
-**WisperKit** est une app de dictée pour macOS et Windows, 100 % locale : un raccourci (<kbd>⌃</kbd> <kbd>⌥</kbd> <kbd>D</kbd>), tu parles, et le texte s'écrit tout seul là où se trouve ton curseur. La transcription utilise Whisper sur la puce de ton Mac : aucun son ne quitte l'ordinateur.
+**WisperKit** est une app de dictée pour macOS, Windows et Linux, 100 % locale : un raccourci (<kbd>⌃</kbd> <kbd>⌥</kbd> <kbd>D</kbd>), tu parles, et le texte s'écrit tout seul là où se trouve ton curseur. La transcription utilise Whisper sur la puce de ton Mac : aucun son ne quitte l'ordinateur.
 
 Site : [wisperkit.eldriic.com](https://wisperkit.eldriic.com).
 
@@ -245,5 +270,7 @@ Site : [wisperkit.eldriic.com](https://wisperkit.eldriic.com).
 **Traduction** : active **Traduire en anglais** et parle dans ta langue, le texte s'écrit directement en anglais. Option désactivée, le texte reste dans la langue parlée (détectée automatiquement).
 
 **Windows** : télécharge [`WisperKit-Setup-x64.exe`](https://github.com/eldriic/WisperKit/releases/latest/download/WisperKit-Setup-x64.exe) (ou [`-arm64`](https://github.com/eldriic/WisperKit/releases/latest/download/WisperKit-Setup-arm64.exe) sur un PC Snapdragon), lance-le (sans droits administrateur, ou pour tous les utilisateurs au choix), puis si SmartScreen s'affiche : **Informations complémentaires → Exécuter quand même**. Raccourci par défaut : <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>D</kbd>.
+
+**Linux** : installe le `.deb` de la [dernière version](https://github.com/eldriic/WisperKit/releases/latest) (`sudo apt install ./wisperkit_*_amd64.deb wtype wl-clipboard`), lance WisperKit depuis le menu des applications, puis ajoute le raccourci dans ton bureau (Wayland interdit aux apps d'écouter le clavier). Sous Hyprland : `bind = CTRL ALT, D, exec, wisperkit press` et `bindr = CTRL ALT, D, exec, wisperkit release`. La page **Raccourci** des réglages donne les lignes adaptées à ton bureau. Détails : [linux/README.md](linux/README.md).
 
 Projet *vibe-codé* (construit en dialoguant avec un assistant de code IA), partagé tel quel sous licence MIT.

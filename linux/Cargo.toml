@@ -1,0 +1,51 @@
+[package]
+name = "wisperkit"
+version = "0.3.0"
+description = "Private, on-device Whisper dictation for Linux"
+license = "MIT"
+repository = "https://github.com/eldriic/WisperKit"
+authors = ["eldriic"]
+edition = "2024"
+
+[dependencies]
+adw = { version = "0.9.2", package = "libadwaita", features = ["v1_5"] }
+anyhow = "1.0.105"
+async-channel = "2.5.0"
+dirs = "7.0.0"
+gtk = { version = "0.11.5", package = "gtk4", features = ["v4_14"] }
+gtk4-layer-shell = { version = "0.9.0", optional = true }
+ksni = { version = "0.3.8", default-features = false, features = ["blocking", "async-io"] }
+log = "0.4.35"
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+ureq = "3.5.2"
+whisper-rs = "0.16.0"
+
+[features]
+default = ["vulkan", "layer-shell"]
+# Indicateur à l'écran en surimpression (Hyprland, Sway, KDE…) via libgtk4-layer-shell.
+layer-shell = ["dep:gtk4-layer-shell"]
+# Accélération GPU (AMD, Intel, NVIDIA) via Vulkan ; sans elle, processeur seulement.
+vulkan = ["whisper-rs/vulkan"]
+
+[profile.release]
+lto = "thin"
+strip = true
+
+# Paquet .deb (cargo install cargo-deb && cargo deb).
+[package.metadata.deb]
+name = "wisperkit"
+maintainer = "eldriic"
+section = "utils"
+extended-description = """\
+WisperKit lives in your system tray. Press a shortcut, talk, press it again: \
+OpenAI Whisper transcribes your voice locally (whisper.cpp, GPU via Vulkan) and \
+the text is typed into the app you were using. No account, no audio leaves your computer."""
+depends = "$auto"
+recommends = "pipewire-bin | pulseaudio-utils | alsa-utils, wl-clipboard | xclip, wtype | ydotool | xdotool"
+assets = [
+    ["target/release/wisperkit", "usr/bin/", "755"],
+    ["data/com.eldriic.WisperKit.desktop", "usr/share/applications/", "644"],
+    ["assets/icon-256.png", "usr/share/icons/hicolor/256x256/apps/wisperkit.png", "644"],
+    ["README.md", "usr/share/doc/wisperkit/README.md", "644"],
+]
