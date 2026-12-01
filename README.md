@@ -17,7 +17,7 @@
 
 **[wisperkit.eldriic.com](https://wisperkit.eldriic.com)**
 
-[Install](#install) · [Windows](#windows) · [Usage](#usage) · [Updates](#updates) · [Privacy](#privacy) · [Troubleshooting](#troubleshooting) · [Uninstall](#uninstall) · [Build from source](#build-from-source) · [En français](#en-français)
+[Install](#install) · [Windows](#windows) · [Usage](#usage) · [Updates](#updates) · [Privacy](#privacy) · [Troubleshooting](#troubleshooting) · [Uninstall](#uninstall) · [Code signing](#code-signing-policy) · [Build from source](#build-from-source) · [En français](#en-français)
 
 </div>
 
@@ -193,6 +193,17 @@ The installer isn't signed yet, so Edge and Chrome may keep it aside as *not com
 **macOS** — `brew uninstall --zap --cask wisperkit` removes the app, its models, settings and log. Without Homebrew, quit WisperKit, move it to the Trash and delete `~/Library/Application Support/WisperKit`.
 
 **Windows** — **Settings → Apps → Installed apps → WisperKit → Uninstall**. The uninstaller offers to delete the downloaded models and your settings.
+
+## Code signing policy
+
+Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
+
+Windows installers are built from this repository by GitHub Actions ([`windows.yml`](.github/workflows/windows.yml)) and signed only after a manual approval of each release. Signing starts with the first release after the project is accepted by SignPath Foundation; installers released before that are unsigned. macOS releases are signed separately (see [why the app is not notarized](#why-is-the-app-not-notarized)).
+
+- Committers and reviewers: [eldriic](https://github.com/eldriic)
+- Approvers: [eldriic](https://github.com/eldriic)
+
+Privacy: WisperKit only contacts Hugging Face to download the models you choose and GitHub once a day to check for updates (which you can turn off). Audio and text never leave your computer. See [Privacy](#privacy).
 
 ## Build from source
 

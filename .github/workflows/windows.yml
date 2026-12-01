@@ -20,7 +20,8 @@ concurrency:
 jobs:
   build:
     runs-on: windows-latest
-    timeout-minutes: 40
+    # Large marge : une release signée attend l'approbation manuelle dans SignPath.
+    timeout-minutes: 90
     defaults:
       run:
         shell: pwsh
@@ -65,6 +66,41 @@ jobs:
             if ($LASTEXITCODE -ne 0) { throw "ISCC $arch : $LASTEXITCODE" }
           }
           Get-ChildItem dist | ForEach-Object { "{0}  {1:N1} Mo  {2}" -f $_.Name, ($_.Length / 1MB), (Get-FileHash $_.FullName).Hash }
+
+      # Signature Authenticode des installeurs par SignPath Foundation, seulement pour une release
+      # et une fois la variable SIGNPATH_ORGANIZATION_ID et le secret SIGNPATH_API_TOKEN créés.
+      # Chaque demande doit être approuvée à la main dans SignPath ; les fichiers signés remplacent
+      # ceux de dist/ avant le calcul des empreintes (winget, update-windows.json).
+      - name: Upload unsigned installers
+        id: unsigned
+        if: github.event_name == 'release' && vars.SIGNPATH_ORGANIZATION_ID != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: unsigned-installers
+          path: windows/dist/*.exe
+          if-no-files-found: error
+
+      - name: Sign installers (SignPath)
+        if: steps.unsigned.outcome == 'success'
+        uses: signpath/github-action-submit-signing-request@v1
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: WisperKit
+          signing-policy-slug: release-signing
+          github-artifact-id: ${{ steps.unsigned.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 3600
+          output-artifact-directory: windows/dist
+
+      - name: Check signatures
+        if: steps.unsigned.outcome == 'success'
+        run: |
+          foreach ($f in Get-ChildItem dist/*.exe) {
+            $sig = Get-AuthenticodeSignature $f.FullName
+            if ($sig.Status -ne "Valid") { throw "$($f.Name) : signature $($sig.Status)" }
+            "{0}  {1}" -f $f.Name, $sig.SignerCertificate.Subject
+          }
 
       - name: Winget manifests
         run: |

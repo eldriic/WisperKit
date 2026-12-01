@@ -61,6 +61,7 @@
           <li><a href="#privacy">Privacy</a></li>
           <li><a href="#troubleshooting">Troubleshooting</a></li>
           <li><a href="#uninstall">Uninstall</a></li>
+          <li><a href="#code-signing">Code signing policy</a></li>
           <li><a href="#build">Build from source</a></li>
         </ul>
       </nav>
@@ -225,6 +226,17 @@ tccutil reset PostEvent com.eldriic.wisperkit</code></pre><button class="copy" t
           <p><strong>Windows:</strong> Settings, Apps, Installed apps, WisperKit, Uninstall. The uninstaller offers to delete the downloaded models and your settings.</p>
         </section>
 
+        <section id="code-signing">
+          <h2>Code signing policy</h2>
+          <p>Free code signing provided by <a href="https://about.signpath.io">SignPath.io</a>, certificate by <a href="https://signpath.org">SignPath Foundation</a>.</p>
+          <p>Windows installers are built from the <a href="https://github.com/eldriic/WisperKit">public repository</a> by GitHub Actions and signed only after a manual approval of each release. Signing starts with the first release after the project is accepted by SignPath Foundation; installers released before that are unsigned.</p>
+          <ul>
+            <li>Committers and reviewers: <a href="https://github.com/eldriic">eldriic</a></li>
+            <li>Approvers: <a href="https://github.com/eldriic">eldriic</a></li>
+          </ul>
+          <p>Privacy: WisperKit only contacts Hugging Face to download the models you choose and GitHub once a day to check for updates, which you can turn off. Audio and text never leave your computer. See <a href="#privacy">Privacy</a>.</p>
+        </section>
+
         <section id="build">
           <h2>Build from source</h2>
           <p><strong>macOS</strong> requires Xcode 16 or later and <a href="https://github.com/yonaskolb/XcodeGen">XcodeGen</a>.</p>
@@ -254,6 +266,7 @@ dotnet publish src/WisperKit.App -c Release -r win-x64 --self-contained -o publi
         <a href="https://github.com/eldriic/WisperKit/releases">Releases</a>
         <a href="https://github.com/eldriic/WisperKit/issues">Report an issue</a>
         <a href="https://github.com/eldriic/WisperKit/blob/main/LICENSE">MIT license</a>
+        <a href="docs.html#code-signing">Code signing policy</a>
       </nav>
     </div>
   </footer>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Configuration d'artefact SignPath (projet « WisperKit ») : à coller dans l'interface SignPath.
+     L'artefact envoyé par windows.yml est un zip des deux installeurs Inno Setup ; chacun doit
+     porter le nom de produit WisperKit (exigence de SignPath Foundation). -->
+<artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
+  <zip-file>
+    <pe-file path="WisperKit-Setup-x64.exe" product-name="WisperKit">
+      <authenticode-sign />
+    </pe-file>
+    <pe-file path="WisperKit-Setup-arm64.exe" product-name="WisperKit">
+      <authenticode-sign />
+    </pe-file>
+  </zip-file>
+</artifact-configuration>
