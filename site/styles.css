@@ -264,3 +264,4 @@ kbd { display: inline-grid; place-items: center; min-width: 24px; height: 24px; 
 @media (prefers-reduced-motion: reduce) { .toast { animation: none; } }
 .toast kbd { height: 20px; min-width: 20px; padding: 0 var(--space-2xs); }
 .prose td.num, .prose th.num, .model-table .num { white-space: nowrap; }
+.shot--narrow { max-width: 280px; }
