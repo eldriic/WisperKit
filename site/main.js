@@ -198,7 +198,35 @@
     };
     apply(null);
     detect().then(apply);
+    // Le raccourci par défaut de la démo, version Windows.
+    const keys = document.querySelector('.demo__keys');
+    if (keys) keys.innerHTML = '<kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>D</kbd> to start, again to stop';
   }
+
+  /* ---------- After a Windows download: what the browser and SmartScreen will ask ---------- */
+  // L'installeur n'est pas signé : Edge et Chrome le mettent souvent de côté (« rarement téléchargé »)
+  // sans rien ouvrir, ce qui ressemble à un téléchargement qui n'a pas eu lieu.
+  let toast = null;
+  const showInstallHelp = (file) => {
+    if (!toast) {
+      toast = document.createElement('div');
+      toast.className = 'toast';
+      toast.setAttribute('role', 'status');
+      toast.innerHTML = '<div class="toast__body"><p class="toast__title"></p>' +
+        '<ol><li>If your browser says the file <em>isn’t commonly downloaded</em>, open its downloads list (<kbd>Ctrl</kbd> <kbd>J</kbd>), then choose <strong>Keep</strong>.</li>' +
+        '<li>Run the setup. If SmartScreen appears: <strong>More info</strong>, then <strong>Run anyway</strong>.</li></ol>' +
+        '<a href="docs.html#install-windows">Windows install guide</a></div>' +
+        '<button class="toast__close" type="button" aria-label="Close">×</button>';
+      toast.querySelector('.toast__close').addEventListener('click', () => { toast.hidden = true; });
+      document.body.append(toast);
+    }
+    toast.querySelector('.toast__title').textContent = `Downloading ${file}`;
+    toast.hidden = false;
+  };
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest('a[href$=".exe"]');
+    if (a) showInstallHelp(a.href.split('/').pop());
+  });
 
   /* ---------- Copy ---------- */
   document.querySelectorAll('[data-copy]').forEach((btn) => {

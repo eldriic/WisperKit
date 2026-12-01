@@ -7,7 +7,7 @@ All notable changes to WisperKit are documented here. The format follows [Keep a
 Updating from 0.2.1 or earlier is manual (download the new version, or `brew upgrade --cask wisperkit`); from 0.3.0 on, WisperKit updates itself.
 
 ### Added
-- **Updates** (macOS and Windows): WisperKit checks GitHub once a day for a new version and offers it in its menu (**Update available**); on Windows a notification also appears once per version. One click downloads, verifies and installs it, then WisperKit reopens with your settings and models. Turn the check off or run it by hand in **Settings → Updates**.
+- **Updates** (macOS and Windows): WisperKit checks GitHub once a day for a new version and offers it in its menu (**Update available**); on Windows a notification also appears once per version. One click downloads, verifies and installs it, then WisperKit reopens with your settings and models. Turn the check off or run it by hand in **Settings → General → Updates** (macOS) or **Settings → About** (Windows).
 - macOS updates use [Sparkle](https://sparkle-project.org) with EdDSA-signed archives; Windows installers must match a SHA-256 listed in an ECDSA-signed manifest. The signing keys never leave the release machine.
 
 ### Changed

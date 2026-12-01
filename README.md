@@ -17,15 +17,15 @@
 
 **[wisperkit.eldriic.com](https://wisperkit.eldriic.com)**
 
-[Install](#install) · [Windows](#windows) · [Usage](#usage) · [Privacy](#privacy) · [Troubleshooting](#troubleshooting) · [Build from source](#build-from-source) · [En français](#en-français)
+[Install](#install) · [Windows](#windows) · [Usage](#usage) · [Updates](#updates) · [Privacy](#privacy) · [Troubleshooting](#troubleshooting) · [Uninstall](#uninstall) · [Build from source](#build-from-source) · [En français](#en-français)
 
 </div>
 
 ---
 
-WisperKit lives in your menu bar. Hit <kbd>⌃</kbd> <kbd>⌥</kbd> <kbd>D</kbd>, talk, hit it again: [OpenAI Whisper](https://github.com/openai/whisper) transcribes your voice **locally** on the Neural Engine (via [WhisperKit by Argmax](https://github.com/argmaxinc/WhisperKit)) and the text is typed straight into the app you were using — a chat with an AI assistant, an email, your editor, a terminal.
+WisperKit lives in your menu bar (or the notification area on Windows). Hit <kbd>⌃</kbd> <kbd>⌥</kbd> <kbd>D</kbd> (<kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>D</kbd> on Windows), talk, hit it again: [OpenAI Whisper](https://github.com/openai/whisper) transcribes your voice **locally** — on the Neural Engine via [WhisperKit by Argmax](https://github.com/argmaxinc/WhisperKit) on a Mac, via [whisper.cpp](https://github.com/ggerganov/whisper.cpp) on Windows — and the text is typed straight into the app you were using: a chat with an AI assistant, an email, your editor, a terminal.
 
-No account, no subscription, no audio ever leaves your Mac.
+No account, no subscription, no audio ever leaves your computer.
 
 ## Features
 
@@ -37,7 +37,8 @@ No account, no subscription, no audio ever leaves your Mac.
 - **Speak any language, get English text** — turn on **Translate to English** and WisperKit writes your words in English, whatever language you speak (French, Spanish, German… all the [languages Whisper understands](https://github.com/openai/whisper#available-models-and-languages)). Leave it off and the text stays in the language you spoke, detected automatically.
 - **Clipboard-free mode** — optionally types the text key by key so your clipboard is never touched (pasted text is also flagged so clipboard managers skip it).
 - **English and French interface** — switch instantly in the settings.
-- **Native and light** — SwiftUI menu bar app, no Dock icon, no Python, no Electron.
+- **Updates itself** — a daily check, one click to install, signed and verified.
+- **Native and light** — SwiftUI on macOS, WPF on Windows; no Python, no Electron.
 
 <p align="center">
   <img src="docs/images/menu.png" width="280" alt="Menu bar">
@@ -89,13 +90,14 @@ WisperKit for Windows is a native tray app with the same features: global shortc
 
 Requirements: **Windows 10 (1809) or 11**, x64 or ARM64, ~1 GB of free disk space for the default model.
 
-1. Download [`WisperKit-Setup-x64.exe`](https://github.com/eldriic/WisperKit/releases/latest/download/WisperKit-Setup-x64.exe) (or [`WisperKit-Setup-arm64.exe`](https://github.com/eldriic/WisperKit/releases/latest/download/WisperKit-Setup-arm64.exe) on a Snapdragon PC) and run it. No administrator rights needed.
-2. The installer isn't signed yet, so **SmartScreen** may warn you once: click **More info → Run anyway**. It installs for you only by default (no administrator rights); choose **Install for all users** in the first dialog to put it in Program Files instead.
-3. A welcome window opens: the model (`large-v3-turbo`, ~550 MB) downloads once, then press <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>D</kbd> anywhere.
+1. Download [`WisperKit-Setup-x64.exe`](https://github.com/eldriic/WisperKit/releases/latest/download/WisperKit-Setup-x64.exe) (or [`WisperKit-Setup-arm64.exe`](https://github.com/eldriic/WisperKit/releases/latest/download/WisperKit-Setup-arm64.exe) on a Snapdragon PC).
+2. The installer isn't signed yet: Edge and Chrome may hold it as *not commonly downloaded*. Open the downloads list (<kbd>Ctrl</kbd> <kbd>J</kbd>) and choose **Keep**.
+3. Run it. If **SmartScreen** warns you, click **More info → Run anyway**. It installs for you only by default (no administrator rights); choose **Install for all users** in the first dialog to put it in Program Files instead.
+4. A welcome window opens: the model (`large-v3-turbo`, ~550 MB) downloads once, then press <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>D</kbd> anywhere.
 
-WisperKit lives in the notification area (click the icon for the menu). No Accessibility permission is needed on Windows; if the microphone is blocked, the welcome window links to **Settings → Privacy → Microphone**. Text can't be inserted into apps running as administrator. Diagnostic log: `%LOCALAPPDATA%\WisperKit\Logs\wisperkit.log`.
+<p align="center"><img src="docs/images/windows-settings-general.png" width="560" alt="WisperKit for Windows: welcome guide and settings"></p>
 
-New versions are offered in the menu (**Update available**) and with a notification: WisperKit downloads the installer, checks its signed SHA-256, then installs it and reopens.
+WisperKit lives in the notification area (click the icon for the menu). No Accessibility permission is needed on Windows; if the microphone is blocked, the welcome window links to **Settings → Privacy → Microphone**. Text can't be inserted into apps running as administrator. If transcription crashes or produces nonsense, turn off **Use the graphics card (Vulkan)** in **Settings → Model**. Diagnostic log: `%LOCALAPPDATA%\WisperKit\Logs\wisperkit.log`.
 
 `winget install eldriic.WisperKit` will be available once the package is accepted in the winget repository.
 
@@ -103,28 +105,34 @@ New versions are offered in the menu (**Update available**) and with a notificat
 
 | Action | Default |
 | --- | --- |
-| Start / stop dictation | <kbd>⌃</kbd> <kbd>⌥</kbd> <kbd>D</kbd> (change it in **Settings → Keyboard**) |
+| Start / stop dictation | <kbd>⌃</kbd> <kbd>⌥</kbd> <kbd>D</kbd> on macOS, <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>D</kbd> on Windows (change it in **Settings → Keyboard**) |
 | Cancel while listening | <kbd>Esc</kbd> |
 | Push-to-talk | **Settings → Keyboard → Mode → Hold** |
-| Copy the last dictation | Menu bar → **Last dictation** |
+| Copy the last dictation | WisperKit menu → **Last dictation** |
 
-Settings cover the interface language (English or French), auto-insert, clipboard-free typing, clipboard restore, dictation language (auto-detect by default, or forced English/French), translation to English, sounds, the on-screen indicator and launch at login.
+Settings cover the interface language (English or French), auto-insert, clipboard-free typing, clipboard restore, dictation language (auto-detect by default, or forced English/French), translation to English, sounds, the on-screen indicator, launch at login and updates.
 
 ### Models
 
-| Model | Size | Best for |
-| --- | --- | --- |
-| `large-v3-turbo` *(default)* | 1.6 GB | Best accuracy / speed trade-off |
-| `large-v3` | 3 GB | Maximum accuracy, slower |
-| `small` | 480 MB | Older or low-memory Macs |
-| `base` | 140 MB | Quick tests |
+| Model | macOS | Windows | Best for |
+| --- | --: | --: | --- |
+| `large-v3-turbo` *(default)* | 1.6 GB | 550 MB | Best accuracy / speed trade-off |
+| `large-v3` | 3 GB | 1.1 GB | Maximum accuracy, slower |
+| `small` | 480 MB | 470 MB | Older or low-memory computers |
+| `base` | 140 MB | 140 MB | Quick tests |
 
-Models are stored in `~/Library/Application Support/WisperKit/Models`.
+macOS runs Core ML models on the Neural Engine, stored in `~/Library/Application Support/WisperKit/Models`. Windows runs quantized whisper.cpp models on the CPU or the GPU (Vulkan), stored in `%LOCALAPPDATA%\WisperKit\Models`.
+
+## Updates
+
+WisperKit checks GitHub once a day for a new version and offers it in its menu (**Update available**; on Windows, a notification too). One click downloads it, verifies its signature, installs it and reopens WisperKit with your settings and models. Turn the check off or run it by hand in **Settings → General → Updates** (macOS) or **Settings → About** (Windows). With Homebrew, `brew upgrade --cask wisperkit` works too.
+
+Automatic updates start with 0.3.0: from an earlier version, install the new one once by hand.
 
 ## Privacy
 
-- Audio is recorded in memory, transcribed on your Mac and discarded. Nothing is uploaded, logged or kept.
-- Network access is limited to the one-time model download from [Hugging Face](https://huggingface.co/argmaxinc/whisperkit-coreml) and a daily update check against this repository's GitHub releases. The check sends nothing but the request itself; turn it off in **Settings → Updates**.
+- Audio is recorded in memory, transcribed on your computer and discarded. Nothing is uploaded, logged or kept.
+- Network access is limited to the one-time model download from [Hugging Face](https://huggingface.co/argmaxinc/whisperkit-coreml) and a daily update check against this repository's GitHub releases. The check sends nothing but the request itself; turn it off in **Settings → General → Updates** (macOS) or **Settings → About** (Windows).
 - Updates are verified before they are installed: the macOS update is signed with an EdDSA key ([Sparkle](https://sparkle-project.org)), the Windows installer must match a SHA-256 signed with an ECDSA key. Neither key is stored on GitHub.
 - No analytics, no telemetry, no account.
 
@@ -173,6 +181,19 @@ Notarization requires a paid Apple Developer account. WisperKit releases are sig
 
 </details>
 
+<details>
+<summary><b>Windows: the download doesn't appear</b></summary>
+
+The installer isn't signed yet, so Edge and Chrome may keep it aside as *not commonly downloaded* instead of saving it. Open the downloads list with <kbd>Ctrl</kbd> <kbd>J</kbd> and choose **Keep** (in Edge, the **…** menu next to the file). If Microsoft Defender removed it, restore it from **Windows Security → Protection history**.
+
+</details>
+
+## Uninstall
+
+**macOS** — `brew uninstall --zap --cask wisperkit` removes the app, its models, settings and log. Without Homebrew, quit WisperKit, move it to the Trash and delete `~/Library/Application Support/WisperKit`.
+
+**Windows** — **Settings → Apps → Installed apps → WisperKit → Uninstall**. The uninstaller offers to delete the downloaded models and your settings.
+
 ## Build from source
 
 **macOS** — requires Xcode 16+ and [XcodeGen](https://github.com/yonaskolb/XcodeGen) (`brew install xcodegen`).
@@ -200,11 +221,13 @@ The installer is built with [Inno Setup](https://jrsoftware.org/isinfo.php) (`in
 
 ```
 Sources/WisperKitCore/   Audio capture, Whisper transcription, dictation state machine, text insertion
-App/WisperKit/           SwiftUI menu bar app, settings window, recording indicator
+App/WisperKit/           SwiftUI menu bar app, settings window, recording indicator, Sparkle updater
 Tests/                   Swift Testing suites (WK_INTEGRATION=1 runs a real transcription)
-Scripts/                 build.sh (build/install) and release.sh (DMG + Homebrew cask)
-Casks/                   Homebrew cask template
+Scripts/                 build.sh (build/install), release.sh (DMG, appcast, cask), sign-windows-update.sh
+Casks/                   Homebrew cask (template and generated)
 windows/                 Windows app: WisperKit.Core (portable, tested on macOS too), WisperKit.App (WPF), installer, winget
+site/                    wisperkit.eldriic.com (static HTML/CSS/JS, deployed by Vercel)
+docs/                    Icon and screenshots used by this README
 ```
 
 Debug builds also accept `--snapshots <dir>` (renders every screen to PNG) and `--selftest <seconds> [--paste <bundle id>]` (microphone → model → clipboard, end to end).
@@ -213,17 +236,18 @@ Debug builds also accept `--snapshots <dir>` (renders every screen to PNG) and `
 
 ## Contributing
 
-Issues and pull requests are welcome — bug reports, new translations (add a `<lang>.lproj/Localizable.strings`), new features. Please run `swift test` before opening a PR.
+Issues and pull requests are welcome — bug reports, new translations (add a `<lang>.lproj/Localizable.strings`), new features. Please run `swift test` (and `dotnet test` in `windows/` for Windows changes) before opening a PR; behaviour changes should land on both platforms.
 
 ## About this project
 
-WisperKit was **vibe-coded**: designed and built through conversation with an AI coding assistant, then tested on a real Mac. The code is reviewed and covered by tests, but treat it as a personal tool shared in the open rather than a polished commercial product.
+WisperKit was **vibe-coded**: designed and built through conversation with an AI coding assistant, then tested on a real Mac and a Windows PC. The code is reviewed and covered by tests, but treat it as a personal tool shared in the open rather than a polished commercial product.
 
 ## Credits
 
 - [Whisper](https://github.com/openai/whisper) by OpenAI — speech recognition models (MIT)
 - [WhisperKit](https://github.com/argmaxinc/WhisperKit) by Argmax — Core ML inference on Apple Silicon (MIT)
 - [KeyboardShortcuts](https://github.com/sindresorhus/KeyboardShortcuts) by Sindre Sorhus — global shortcut recorder (MIT)
+- [Sparkle](https://sparkle-project.org) — macOS updates (MIT)
 - Windows: [whisper.cpp](https://github.com/ggerganov/whisper.cpp) (MIT), [Whisper.net](https://github.com/sandrohanea/whisper.net) (MIT), [NAudio](https://github.com/naudio/NAudio) (MIT), [H.NotifyIcon](https://github.com/HavenDV/H.NotifyIcon) (MIT)
 
 ## License
@@ -234,16 +258,16 @@ WisperKit was **vibe-coded**: designed and built through conversation with an AI
 
 ## En français
 
-**WisperKit** est une app de dictée pour macOS et Windows, 100 % locale : un raccourci (<kbd>⌃</kbd> <kbd>⌥</kbd> <kbd>D</kbd>), tu parles, et le texte s'écrit tout seul là où se trouve ton curseur. La transcription utilise Whisper sur la puce de ton Mac : aucun son ne quitte l'ordinateur.
+**WisperKit** est une app de dictée pour macOS et Windows, 100 % locale : un raccourci (<kbd>⌃</kbd> <kbd>⌥</kbd> <kbd>D</kbd>), tu parles, et le texte s'écrit tout seul là où se trouve ton curseur. La transcription utilise Whisper sur ta machine (Neural Engine du Mac, CPU ou carte graphique sur PC) : aucun son ne quitte l'ordinateur.
 
 Site : [wisperkit.eldriic.com](https://wisperkit.eldriic.com).
 
 **Installation** : `brew tap eldriic/tap && brew trust eldriic/tap && brew install --cask wisperkit`, ou télécharge le DMG de la [dernière version](https://github.com/eldriic/WisperKit/releases/latest), glisse l'app dans Applications, puis au premier lancement va dans **Réglages Système → Confidentialité et sécurité → Ouvrir quand même**. Une fenêtre d'accueil te guide ensuite : micro, Accessibilité (pour écrire au curseur), téléchargement du modèle (~1,6 Go, une seule fois). L'interface est en anglais par défaut : passe-la en français dans **Settings → General → Interface language**.
 
-**Mises à jour** : WisperKit vérifie une fois par jour s'il existe une nouvelle version (requête vers GitHub, rien d'autre n'est envoyé ; désactivable dans **Réglages → Mises à jour**) et propose de l'installer depuis son menu. La mise à jour est signée et vérifiée avant installation.
+**Mises à jour** : WisperKit vérifie une fois par jour s'il existe une nouvelle version (requête vers GitHub, rien d'autre n'est envoyé ; désactivable dans **Réglages → Général → Mises à jour** sur Mac, **Réglages → À propos** sur Windows) et propose de l'installer depuis son menu. La mise à jour est signée et vérifiée avant installation.
 
 **Traduction** : active **Traduire en anglais** et parle dans ta langue, le texte s'écrit directement en anglais. Option désactivée, le texte reste dans la langue parlée (détectée automatiquement).
 
-**Windows** : télécharge [`WisperKit-Setup-x64.exe`](https://github.com/eldriic/WisperKit/releases/latest/download/WisperKit-Setup-x64.exe) (ou [`-arm64`](https://github.com/eldriic/WisperKit/releases/latest/download/WisperKit-Setup-arm64.exe) sur un PC Snapdragon), lance-le (sans droits administrateur, ou pour tous les utilisateurs au choix), puis si SmartScreen s'affiche : **Informations complémentaires → Exécuter quand même**. Raccourci par défaut : <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>D</kbd>.
+**Windows** : télécharge [`WisperKit-Setup-x64.exe`](https://github.com/eldriic/WisperKit/releases/latest/download/WisperKit-Setup-x64.exe) (ou [`-arm64`](https://github.com/eldriic/WisperKit/releases/latest/download/WisperKit-Setup-arm64.exe) sur un PC Snapdragon), lance-le (sans droits administrateur, ou pour tous les utilisateurs au choix), puis si SmartScreen s'affiche : **Informations complémentaires → Exécuter quand même**. L'installeur n'étant pas encore signé, Edge ou Chrome peuvent retenir le téléchargement : ouvre la liste des téléchargements (<kbd>Ctrl</kbd> <kbd>J</kbd>) et choisis **Conserver**. Raccourci par défaut : <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>D</kbd>.
 
 Projet *vibe-codé* (construit en dialoguant avec un assistant de code IA), partagé tel quel sous licence MIT.
