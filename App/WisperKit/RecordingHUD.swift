@@ -50,11 +50,25 @@ final class RecordingHUD {
         if !panel.isVisible {
             center()
             panel.alphaValue = 0
-            panel.orderFrontRegardless()
         }
+        // Toujours réordonner : après un changement d'Espace (plein écran), le panneau
+        // peut rester « visible » sans être à l'écran sur l'Espace actif.
+        panel.orderFrontRegardless()
         NSAnimationContext.runAnimationGroup { ctx in
             ctx.duration = 0.15
             panel.animator().alphaValue = 1
+        }
+        logPlacement()
+    }
+
+    /// Diagnostic : le panneau est-il réellement à l'écran, sur l'Espace actif ? (aucun texte dicté)
+    private func logPlacement() {
+        Task { [panel] in
+            try? await Task.sleep(for: .milliseconds(400))
+            let onScreen = (CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as? [[String: Any]] ?? [])
+                .contains { ($0[kCGWindowNumber as String] as? Int) == panel.windowNumber }
+            let front = NSWorkspace.shared.frontmostApplication?.bundleIdentifier ?? "?"
+            DiagnosticLog.write("HUD visible=\(panel.isVisible) espaceActif=\(panel.isOnActiveSpace) àLÉcran=\(onScreen) alpha=\(panel.alphaValue) cadre=\(panel.frame) app=\(front)")
         }
     }
 
