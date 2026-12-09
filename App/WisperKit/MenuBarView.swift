@@ -144,9 +144,45 @@ struct MenuBarIcon: View {
         switch model {
         case .downloading, .loading: return Self.symbol("arrow.down.circle", color: nil)
         case .failed, .missing: return Self.symbol("mic.slash", color: nil)
-        case .ready: return Self.symbol("mic", color: nil)
+        case .ready: return Self.logo
         }
     }
+
+    /// Logo de l'app (les vagues de l'icône) en image template monochrome, au repos.
+    static let logo: NSImage = {
+        let image = NSImage(size: NSSize(width: 22, height: 14), flipped: true) { rect in
+            guard let ctx = NSGraphicsContext.current?.cgContext else { return false }
+            let midY = rect.midY, amplitude = rect.height / 2 * 0.92
+            // Mêmes paramètres que les deux passes de vagues d'AppIconArt.
+            for (time, level) in [(1.3, 0.95), (4.1, 0.55)] {
+                for i in 0..<4 {
+                    let a = amplitude * level * (1 - Double(i) * 0.12)
+                    let freq = 1.1 + Double(i) * 0.35
+                    let phase = time * (1.3 + Double(i) * 0.4) + Double(i) * 2
+                    let path = CGMutablePath(), steps = 60
+                    func x(_ u: Double) -> Double { rect.minX + u * rect.width }
+                    for k in 0...steps {
+                        let u = Double(k) / Double(steps)
+                        let p = CGPoint(x: x(u), y: midY + sin(u * .pi * 2 * freq + phase) * a * pow(sin(.pi * u), 1.4))
+                        k == 0 ? path.move(to: p) : path.addLine(to: p)
+                    }
+                    for k in stride(from: steps, through: 0, by: -1) {
+                        let u = Double(k) / Double(steps)
+                        path.addLine(to: CGPoint(x: x(u), y: midY - sin(u * .pi * 2 * freq + phase + 1) * a * pow(sin(.pi * u), 1.4) * 0.7))
+                    }
+                    path.closeSubpath()
+                    // Opacité élevée : reste lisible à 22 pt une fois superposée.
+                    ctx.setFillColor(NSColor.black.withAlphaComponent(0.42).cgColor)
+                    ctx.addPath(path)
+                    ctx.fillPath()
+                }
+            }
+            return true
+        }
+        image.isTemplate = true
+        image.accessibilityDescription = "WisperKit"
+        return image
+    }()
 
     /// Symbole SF ; en couleur (non template) pour les états actifs, sinon template monochrome.
     static func symbol(_ name: String, color: NSColor?) -> NSImage {
