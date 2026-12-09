@@ -4,6 +4,7 @@
 "140 MB" = "140 Mo";
 "3 GB" = "3 Go";
 "480 MB" = "480 Mo";
+"630 MB" = "630 Mo";
 "A chime when listening starts and ends." = "Signal au début et à la fin de l'écoute.";
 "A few steps and you can dictate anywhere. Everything stays on your Mac." = "Quelques étapes et tu pourras dicter partout. Tout reste sur ton Mac.";
 "Accessibility" = "Accessibilité";
@@ -26,6 +27,7 @@
 "Downloading %d%%" = "Téléchargement %d %%";
 "English" = "Anglais";
 "Fast, less accurate on jargon" = "Rapide, moins précis sur le jargon";
+"Fastest, 25 European languages, no translation" = "Le plus rapide, 25 langues européennes, sans traduction";
 "Forcing the language avoids detection mistakes." = "Forcer la langue évite les erreurs de détection.";
 "French" = "Français";
 "General" = "Général";
@@ -48,6 +50,7 @@
 "Never use the clipboard" = "Ne jamais utiliser le presse-papiers";
 "No microphone available." = "Aucun micro disponible.";
 "No model" = "Aucun modèle";
+"Not available with Parakeet. Choose a Whisper model to translate." = "Indisponible avec Parakeet. Choisis un modèle Whisper pour traduire.";
 "On-screen indicator" = "Indicateur à l'écran";
 "Open at login" = "Ouvrir à la connexion";
 "Open Settings" = "Ouvrir les Réglages";

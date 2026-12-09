@@ -35,6 +35,23 @@ public class IntegrationTests
         Console.WriteLine($"Traduction : {text}");
         Assert.Contains("table", text.ToLowerInvariant());
     }
+
+    /// <summary>Parakeet (sherpa-onnx, ~670 Mo à télécharger) : WK_INTEGRATION=1 dotnet test --filter Parakeet</summary>
+    [Fact]
+    public async Task ParakeetTranscribesFrenchSpeech()
+    {
+        if (Environment.GetEnvironmentVariable("WK_INTEGRATION") != "1") return;
+        var samples = await Speech.SynthesizeFrenchAsync("Bonjour, je veux créer une application de budget.");
+        if (samples is null) return;
+
+        using var t = new Transcriber(useGpu: false);
+        await t.LoadAsync(WhisperModel.Parakeet, new ModelStore(Path.Combine(Path.GetTempPath(), "wk-models")));
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        // La traduction demandée est ignorée : Parakeet transcrit dans la langue parlée.
+        var text = await t.TranscribeAsync(samples, "fr", true, CancellationToken.None);
+        Console.WriteLine($"Parakeet ({sw.Elapsed.TotalSeconds:F2} s) : {text}");
+        Assert.Contains("budget", TextCleaner.Clean(text).ToLowerInvariant());
+    }
 }
 
 /// <summary>Voix de synthèse en échantillons 16 kHz mono (null si aucune voix française n'est disponible).</summary>

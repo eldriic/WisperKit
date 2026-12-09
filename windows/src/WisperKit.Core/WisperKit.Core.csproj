@@ -15,6 +15,8 @@
   <ItemGroup>
     <PackageReference Include="Whisper.net" Version="1.9.1" />
     <PackageReference Include="Whisper.net.Runtime" Version="1.9.1" />
+    <!-- Parakeet (ONNX Runtime, processeur). -->
+    <PackageReference Include="org.k2fsa.sherpa.onnx" Version="2.0.3" />
   </ItemGroup>
 
 </Project>

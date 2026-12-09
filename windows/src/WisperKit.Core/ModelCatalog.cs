@@ -1,10 +1,37 @@
 namespace WisperKit.Core;
 
-/// <summary>Modèles whisper.cpp (ggml) proposés dans les réglages.</summary>
+/// <summary>Moteur d'inférence d'un modèle.</summary>
+public enum ModelEngine
+{
+    /// <summary>whisper.cpp (Whisper.net), un fichier ggml.</summary>
+    Whisper,
+    /// <summary>sherpa-onnx : Parakeet TDT, un dossier de fichiers ONNX.</summary>
+    Parakeet,
+}
+
+/// <summary>Fichier d'un modèle en plusieurs parties, avec sa taille (pour la progression).</summary>
+public sealed record ModelFile(string Name, long Bytes);
+
+/// <summary>Modèles proposés dans les réglages.</summary>
+/// <param name="FileName">Fichier ggml (Whisper) ou nom du dossier local (Parakeet).</param>
 public sealed record WhisperModel(string Id, string Title, string Detail, string Size, string FileName)
 {
     private const string Base = "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/";
+    // Révision figée : les fichiers téléchargés sont toujours ceux qui ont été testés.
+    private const string ParakeetBase =
+        "https://huggingface.co/csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8/resolve/ed5d745623472f97cfc2e6c2916ee248798fc5a8/";
+
+    public ModelEngine Engine { get; init; } = ModelEngine.Whisper;
+
+    /// <summary>Fichiers à télécharger dans le dossier du modèle (Parakeet) ; vide pour Whisper.</summary>
+    public IReadOnlyList<ModelFile> Files { get; init; } = [];
+
+    /// <summary>Seul Whisper sait traduire vers l'anglais ; Parakeet transcrit toujours dans la langue parlée.</summary>
+    public bool CanTranslate => Engine == ModelEngine.Whisper;
+
     public Uri Url => new(Base + FileName);
+
+    public Uri UrlFor(ModelFile file) => new(ParakeetBase + file.Name);
 
     // Les textes « Detail » reprennent ceux de la version macOS (traductions partagées).
     public static readonly WhisperModel Turbo = new("large-v3-turbo-q5_0", "large-v3-turbo",
@@ -15,8 +42,22 @@ public sealed record WhisperModel(string Id, string Title, string Detail, string
         "Fast, less accurate on jargon", "470 MB", "ggml-small.bin");
     public static readonly WhisperModel BaseModel = new("base", "base",
         "Very fast, for testing", "140 MB", "ggml-base.bin");
+    /// <summary>NVIDIA Parakeet TDT 0.6B v3 (int8, export sherpa-onnx), 25 langues européennes, pas de traduction.
+    /// macOS utilise Parakeet Ultra (même architecture réentraînée), qui n'existe pas en export ONNX officiel.</summary>
+    public static readonly WhisperModel Parakeet = new("parakeet-v3-int8", "Parakeet",
+        "Fastest, 25 European languages, no translation", "670 MB", "parakeet-tdt-0.6b-v3-int8")
+    {
+        Engine = ModelEngine.Parakeet,
+        Files =
+        [
+            new("encoder.int8.onnx", 652_282_294),
+            new("decoder.int8.onnx", 11_845_274),
+            new("joiner.int8.onnx", 6_355_277),
+            new("tokens.txt", 93_939),
+        ],
+    };
 
-    public static IReadOnlyList<WhisperModel> All { get; } = [Turbo, Large, Small, BaseModel];
+    public static IReadOnlyList<WhisperModel> All { get; } = [Turbo, Parakeet, Large, Small, BaseModel];
     public static WhisperModel Default => Turbo;
 
     public static WhisperModel Named(string? id) => All.FirstOrDefault(m => m.Id == id) ?? Default;
@@ -39,20 +80,24 @@ public sealed class ModelStore(string directory, HttpClient? http = null)
 
     public string Directory { get; } = directory;
 
+    /// <summary>Fichier ggml (Whisper) ou dossier (Parakeet) du modèle.</summary>
     public string PathFor(WhisperModel model) => Path.Combine(Directory, model.FileName);
 
-    /// <summary>Le fichier final n'existe qu'une fois le téléchargement terminé
+    /// <summary>Le fichier ou dossier final n'existe qu'une fois le téléchargement terminé
     /// (écriture dans un .part puis renommage) : un téléchargement interrompu n'est jamais pris pour un modèle installé.</summary>
-    public bool IsInstalled(WhisperModel model) => File.Exists(PathFor(model));
+    public bool IsInstalled(WhisperModel model) =>
+        model.Engine == ModelEngine.Whisper ? File.Exists(PathFor(model)) : System.IO.Directory.Exists(PathFor(model));
 
     public void Remove(WhisperModel model)
     {
-        if (File.Exists(PathFor(model))) File.Delete(PathFor(model));
+        var path = PathFor(model);
+        if (File.Exists(path)) File.Delete(path);
+        if (System.IO.Directory.Exists(path)) System.IO.Directory.Delete(path, recursive: true);
     }
 
     public long DiskUsage() =>
         System.IO.Directory.Exists(Directory)
-            ? new DirectoryInfo(Directory).EnumerateFiles().Sum(f => f.Length)
+            ? new DirectoryInfo(Directory).EnumerateFiles("*", SearchOption.AllDirectories).Sum(f => f.Length)
             : 0;
 
     /// <summary>Télécharge le modèle si besoin (progression 0…1) et renvoie son chemin.
@@ -62,7 +107,7 @@ public sealed class ModelStore(string directory, HttpClient? http = null)
                                           CancellationToken cancellationToken = default)
     {
         var target = PathFor(model);
-        if (File.Exists(target)) return target;
+        if (IsInstalled(model)) return target;
         Download download;
         lock (_lock)
         {
@@ -99,47 +144,80 @@ public sealed class ModelStore(string directory, HttpClient? http = null)
     private async Task<string> DownloadAsync(WhisperModel model, Action<double> progress)
     {
         var target = PathFor(model);
-        if (File.Exists(target)) return target;
+        if (IsInstalled(model)) return target;
         System.IO.Directory.CreateDirectory(Directory);
         var part = target + ".part";
-        var cancellationToken = CancellationToken.None;
 
-        try
+        if (model.Engine == ModelEngine.Whisper)
         {
-            using var response = await Http.GetAsync(model.Url, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
-            response.EnsureSuccessStatusCode();
-            var total = response.Content.Headers.ContentLength;
-            long done = 0;
-            await using (var source = await response.Content.ReadAsStreamAsync(cancellationToken))
-            await using (var file = File.Create(part))
+            try
             {
-                var buffer = new byte[1 << 16];
-                int read;
-                var lastReport = 0.0;
-                while ((read = await source.ReadAsync(buffer, cancellationToken)) > 0)
-                {
-                    await file.WriteAsync(buffer.AsMemory(0, read), cancellationToken);
-                    done += read;
-                    if (total is > 0)
-                    {
-                        var fraction = (double)done / total.Value;
-                        if (fraction - lastReport >= 0.005) { progress(fraction); lastReport = fraction; }
-                    }
-                }
+                await DownloadFileAsync(model.Url, part, progress);
+                File.Move(part, target, overwrite: true);
             }
-            // Connexion coupée en cours de route : le flux se termine sans erreur mais le fichier est tronqué.
-            // Il ne doit jamais devenir un modèle « installé » (illisible, et impossible à retélécharger).
-            if (done == 0 || (total is > 0 && done != total.Value))
-                throw new IOException($"Incomplete download ({done} of {total?.ToString() ?? "?"} bytes).");
-            File.Move(part, target, overwrite: true);
+            catch
+            {
+                try { File.Delete(part); } catch { }
+                throw;
+            }
         }
-        catch
+        else
         {
-            try { File.Delete(part); } catch { }
-            throw;
+            // Plusieurs fichiers : tout va dans un dossier .part, renommé seulement quand tout est complet.
+            try
+            {
+                if (System.IO.Directory.Exists(part)) System.IO.Directory.Delete(part, recursive: true);
+                System.IO.Directory.CreateDirectory(part);
+                double total = model.Files.Sum(f => f.Bytes), before = 0;
+                foreach (var file in model.Files)
+                {
+                    var start = before;
+                    await DownloadFileAsync(model.UrlFor(file), Path.Combine(part, file.Name),
+                                            f => progress((start + f * file.Bytes) / total));
+                    before += file.Bytes;
+                }
+                System.IO.Directory.Move(part, target);
+            }
+            catch
+            {
+                try { System.IO.Directory.Delete(part, recursive: true); } catch { }
+                throw;
+            }
         }
         progress(1);
         return target;
+    }
+
+    /// <summary>Télécharge une URL dans <paramref name="path"/> (progression 0…1 du fichier) ;
+    /// lève une exception si le fichier est tronqué.</summary>
+    private async Task DownloadFileAsync(Uri url, string path, Action<double> progress)
+    {
+        var cancellationToken = CancellationToken.None;
+        using var response = await Http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+        response.EnsureSuccessStatusCode();
+        var total = response.Content.Headers.ContentLength;
+        long done = 0;
+        await using (var source = await response.Content.ReadAsStreamAsync(cancellationToken))
+        await using (var file = File.Create(path))
+        {
+            var buffer = new byte[1 << 16];
+            int read;
+            var lastReport = 0.0;
+            while ((read = await source.ReadAsync(buffer, cancellationToken)) > 0)
+            {
+                await file.WriteAsync(buffer.AsMemory(0, read), cancellationToken);
+                done += read;
+                if (total is > 0)
+                {
+                    var fraction = (double)done / total.Value;
+                    if (fraction - lastReport >= 0.005) { progress(fraction); lastReport = fraction; }
+                }
+            }
+        }
+        // Connexion coupée en cours de route : le flux se termine sans erreur mais le fichier est tronqué.
+        // Il ne doit jamais devenir un modèle « installé » (illisible, et impossible à retélécharger).
+        if (done == 0 || (total is > 0 && done != total.Value))
+            throw new IOException($"Incomplete download ({done} of {total?.ToString() ?? "?"} bytes).");
     }
 
     private static HttpClient CreateClient()

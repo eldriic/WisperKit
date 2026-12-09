@@ -1,5 +1,6 @@
 import Foundation
 @preconcurrency import WhisperKit
+@preconcurrency import FluidAudio
 
 /// Moteur de transcription abstrait (permet de tester le contrôleur sans modèle).
 public protocol Transcribing: Sendable {
@@ -15,9 +16,11 @@ public struct DecodingPlan: Equatable, Sendable {
 
     /// `large-v3-turbo` n'a pas été entraîné pour la tâche « translate » de Whisper : on lui impose
     /// alors la sortie anglaise (il traduit en écrivant directement en anglais), ce qui marche bien en pratique.
-    public static func make(language: String, translate: Bool, modelIsTurbo: Bool) -> DecodingPlan {
+    /// Un modèle qui ne traduit pas (Parakeet) ignore la demande : il transcrit dans la langue parlée.
+    public static func make(language: String, translate: Bool, modelIsTurbo: Bool,
+                            modelCanTranslate: Bool = true) -> DecodingPlan {
         let source: String? = language == "auto" ? nil : language
-        guard translate else { return DecodingPlan(translateTask: false, language: source) }
+        guard translate, modelCanTranslate else { return DecodingPlan(translateTask: false, language: source) }
         if modelIsTurbo { return DecodingPlan(translateTask: false, language: "en") }
         return DecodingPlan(translateTask: true, language: source)
     }
@@ -33,24 +36,33 @@ public enum TranscriberError: LocalizedError {
     }
 }
 
-/// Enveloppe WhisperKit : le modèle est chargé une fois puis gardé en mémoire,
+/// Enveloppe WhisperKit ou FluidAudio (Parakeet) : le modèle est chargé une fois puis gardé en mémoire,
 /// ce qui supprime le temps de chargement à chaque dictée.
 public actor Transcriber: Transcribing {
     private var pipe: WhisperKit?
+    private var parakeet: AsrManager?
     public private(set) var loadedModel: WhisperModel?
 
     public init() {}
 
-    /// Télécharge la variante si besoin (progression 0…1), puis la charge.
+    /// Télécharge le modèle si besoin (progression 0…1), puis le charge.
     public func load(_ model: WhisperModel, base: URL = ModelStore.baseURL,
                      progress: (@Sendable (Double) -> Void)? = nil) async throws {
-        if loadedModel == model, pipe != nil { return }
-        pipe = nil
-        loadedModel = nil
+        if loadedModel == model, pipe != nil || parakeet != nil { return }
+        unload()
         let folder = try await Self.download(model, base: base, progress: progress)
-        let config = WhisperKitConfig(modelFolder: folder.path, verbose: false, logLevel: .error,
-                                      prewarm: true, load: true, download: false)
-        pipe = try await WhisperKit(config)
+        switch model.engine {
+        case .whisper:
+            let config = WhisperKitConfig(modelFolder: folder.path, verbose: false, logLevel: .error,
+                                          prewarm: true, load: true, download: false)
+            pipe = try await WhisperKit(config)
+        case .parakeet:
+            // Chargement local uniquement : aucun accès réseau une fois le modèle téléchargé.
+            let models = try await AsrModels.load(from: folder, version: .ultra)
+            let manager = AsrManager()
+            try await manager.loadModels(models)
+            parakeet = manager
+        }
         loadedModel = model
     }
 
@@ -62,8 +74,17 @@ public actor Transcriber: Transcribing {
         return try await DownloadRegistry.shared.run(key: base.appendingPathComponent(model.id).path,
                                                      progress: progress) { report in
             try FileManager.default.createDirectory(at: base, withIntermediateDirectories: true)
-            let folder = try await WhisperKit.download(variant: model.id, downloadBase: base) { p in
-                report(p.fractionCompleted)
+            let folder: URL
+            switch model.engine {
+            case .whisper:
+                folder = try await WhisperKit.download(variant: model.id, downloadBase: base) { p in
+                    report(p.fractionCompleted)
+                }
+            case .parakeet:
+                folder = try await AsrModels.download(to: ModelStore.folder(for: model, base: base),
+                                                      version: .ultra) { p in
+                    report(p.fractionCompleted)
+                }
             }
             ModelStore.markInstalled(model, base: base)
             return folder
@@ -72,13 +93,23 @@ public actor Transcriber: Transcribing {
 
     public func unload() {
         pipe = nil
+        parakeet = nil
         loadedModel = nil
     }
 
     public func transcribe(_ samples: [Float], language: String, translate: Bool) async throws -> String {
-        guard let pipe else { throw TranscriberError.notLoaded }
         let plan = DecodingPlan.make(language: language, translate: translate,
-                                     modelIsTurbo: loadedModel?.id.contains("turbo") ?? false)
+                                     modelIsTurbo: loadedModel?.id.contains("turbo") ?? false,
+                                     modelCanTranslate: loadedModel?.canTranslate ?? true)
+        if let parakeet {
+            // Parakeet détecte la langue lui-même ; l'indice filtre seulement l'écriture
+            // (et, pour le français, les mots outils anglais parasites).
+            var state = TdtDecoderState.make(decoderLayers: await parakeet.decoderLayerCount)
+            // Non qualifié : `FluidAudio.Language` désigne la struct `FluidAudio`, pas le module.
+            let hint = plan.language.flatMap(Language.init(rawValue:))
+            return try await parakeet.transcribe(samples, decoderState: &state, language: hint).text
+        }
+        guard let pipe else { throw TranscriberError.notLoaded }
         let auto = plan.language == nil
         let options = DecodingOptions(task: plan.translateTask ? .translate : .transcribe, language: plan.language,
                                       temperature: 0, usePrefillPrompt: !auto, detectLanguage: auto,

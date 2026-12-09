@@ -76,6 +76,65 @@ public class ModelStoreTests
         Directory.Delete(dir, true);
     }
 
+    [Fact]
+    public void OnlyWhisperModelsTranslate()
+    {
+        Assert.Equal([WhisperModel.Parakeet], WhisperModel.All.Where(m => !m.CanTranslate));
+        Assert.Equal(WhisperModel.Parakeet, WhisperModel.Named("parakeet-v3-int8"));
+    }
+
+    [Fact]
+    public async Task ParakeetDownloadsEveryFileIntoItsFolder()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "wk-ms-" + Guid.NewGuid());
+        var handler = new RecordingHandler();
+        var store = new ModelStore(dir, new HttpClient(handler));
+        var seen = new List<double>();
+        var path = await store.EnsureAsync(WhisperModel.Parakeet, new SyncProgress(seen.Add));
+        Assert.True(store.IsInstalled(WhisperModel.Parakeet));
+        Assert.Equal(WhisperModel.Parakeet.Files.Select(f => f.Name).Order(),
+                     Directory.EnumerateFiles(path).Select(Path.GetFileName).Order());
+        Assert.All(handler.Urls, u => Assert.StartsWith(
+            "https://huggingface.co/csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8/resolve/", u));
+        Assert.Equal(1, seen.Last());
+        Assert.True(seen.SequenceEqual(seen.Order()), "la progression ne doit jamais reculer");
+        Assert.True(store.DiskUsage() > 0);
+        store.Remove(WhisperModel.Parakeet);
+        Assert.False(Directory.Exists(path));
+        Directory.Delete(dir, true);
+    }
+
+    [Fact]
+    public async Task TruncatedParakeetDownloadLeavesNoFolder()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "wk-ms-" + Guid.NewGuid());
+        var store = new ModelStore(dir, new HttpClient(new TruncatingHandler()));
+        await Assert.ThrowsAsync<IOException>(() => store.EnsureAsync(WhisperModel.Parakeet));
+        Assert.False(store.IsInstalled(WhisperModel.Parakeet));
+        Assert.False(Directory.Exists(store.PathFor(WhisperModel.Parakeet) + ".part"));
+        Directory.Delete(dir, true);
+    }
+
+    [Fact]
+    public void ParakeetConfigPointsAtTheModelFolder()
+    {
+        var config = Transcriber.ParakeetConfig("models");
+        Assert.Equal(Path.Combine("models", "encoder.int8.onnx"), config.ModelConfig.Transducer.Encoder);
+        Assert.Equal(Path.Combine("models", "tokens.txt"), config.ModelConfig.Tokens);
+        Assert.Equal("nemo_transducer", config.ModelConfig.ModelType);
+    }
+
+    sealed class RecordingHandler : HttpMessageHandler
+    {
+        public readonly List<string> Urls = [];
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+        {
+            lock (Urls) Urls.Add(request.RequestUri!.ToString());
+            return Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.OK)
+                { Content = new ByteArrayContent(new byte[5_000]) });
+        }
+    }
+
     /// <summary>Annonce 100 000 octets mais la connexion se ferme après 1 000.</summary>
     sealed class TruncatingHandler : HttpMessageHandler
     {

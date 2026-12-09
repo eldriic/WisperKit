@@ -22,11 +22,12 @@ public interface ITranscriber
 public readonly record struct DecodingPlan(bool TranslateTask, string? Language)
 {
     /// <summary><c>large-v3-turbo</c> n'a pas été entraîné pour la tâche « translate » : on lui impose
-    /// la sortie anglaise, ce qui le fait traduire en écrivant directement en anglais.</summary>
-    public static DecodingPlan Make(string language, bool translate, bool modelIsTurbo)
+    /// la sortie anglaise, ce qui le fait traduire en écrivant directement en anglais.
+    /// Un modèle qui ne traduit pas (Parakeet) ignore la demande : il transcrit dans la langue parlée.</summary>
+    public static DecodingPlan Make(string language, bool translate, bool modelIsTurbo, bool modelCanTranslate = true)
     {
         var source = language == "auto" ? null : language;
-        if (!translate) return new(false, source);
+        if (!translate || !modelCanTranslate) return new(false, source);
         return modelIsTurbo ? new(false, "en") : new(true, source);
     }
 }

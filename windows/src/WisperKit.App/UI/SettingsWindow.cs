@@ -144,8 +144,12 @@ internal sealed class SettingsWindow : Window
             Theme.Row(L("Dictation language"), L("Auto-detect works for most people; forcing a language avoids detection mistakes."),
                 Theme.PillMenu(s.DictationLanguage, [("auto", L("Auto-detect")), ("en", L("English")), ("fr", L("French"))],
                     v => _app.Update(x => x.DictationLanguage = v))),
-            Theme.Row(L("Translate to English"), L("Speak any language, get English text. Works best with large-v3."),
-                new Switch(s.TranslateToEnglish, v => _app.Update(x => x.TranslateToEnglish = v))),
+            // Parakeet ne traduit pas : le réglage est gardé mais grisé.
+            _app.ActiveModel.CanTranslate
+                ? Theme.Row(L("Translate to English"), L("Speak any language, get English text. Works best with large-v3."),
+                    new Switch(s.TranslateToEnglish, v => _app.Update(x => x.TranslateToEnglish = v)))
+                : Theme.Row(L("Translate to English"), L("Not available with Parakeet. Choose a Whisper model to translate."),
+                    new Switch(false, _ => { }) { IsEnabled = false, Opacity = 0.4 }),
             Theme.Row(L("Sounds"), L("A chime when listening starts and ends."),
                 new Switch(s.Sounds, v => _app.Update(x => x.Sounds = v))),
             Theme.Row(L("On-screen indicator"), L("Small waves in the middle of the screen while listening and transcribing."),

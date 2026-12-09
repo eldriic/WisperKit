@@ -33,7 +33,7 @@ No account, no subscription, no audio ever leaves your computer.
 - **Fast and accurate** — `large-v3-turbo` runs on Apple Silicon and transcribes a few seconds of speech in about 1–3 s, with the model kept warm in memory.
 - **Toggle or push-to-talk** — press once to start and once to stop, or hold the shortcut while you speak. <kbd>Esc</kbd> cancels.
 - **Live indicator** — a small floating pill with waves that follow your voice, a timer while listening and a distinct state while transcribing.
-- **Multiple models** — switch between `large-v3-turbo`, `large-v3`, `small` and `base` from the settings, downloads included.
+- **Multiple models** — switch between `large-v3-turbo`, `large-v3`, `small`, `base` and NVIDIA's `Parakeet` (faster, 25 European languages, no translation) from the settings, downloads included.
 - **Speak any language, get English text** — turn on **Translate to English** and WisperKit writes your words in English, whatever language you speak (French, Spanish, German… all the [languages Whisper understands](https://github.com/openai/whisper#available-models-and-languages)). Leave it off and the text stays in the language you spoke, detected automatically.
 - **Clipboard-free mode** — optionally types the text key by key so your clipboard is never touched (pasted text is also flagged so clipboard managers skip it).
 - **English and French interface** — switch instantly in the settings.
@@ -117,11 +117,14 @@ Settings cover the interface language (English or French), auto-insert, clipboar
 | Model | macOS | Windows | Best for |
 | --- | --: | --: | --- |
 | `large-v3-turbo` *(default)* | 1.6 GB | 550 MB | Best accuracy / speed trade-off |
+| `Parakeet` | 630 MB | 670 MB | Fastest; 25 European languages, no translation |
 | `large-v3` | 3 GB | 1.1 GB | Maximum accuracy, slower |
 | `small` | 480 MB | 470 MB | Older or low-memory computers |
 | `base` | 140 MB | 140 MB | Quick tests |
 
 macOS runs Core ML models on the Neural Engine, stored in `~/Library/Application Support/WisperKit/Models`. Windows runs quantized whisper.cpp models on the CPU or the GPU (Vulkan), stored in `%LOCALAPPDATA%\WisperKit\Models`.
+
+`Parakeet` is NVIDIA's [Parakeet TDT 0.6B](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3) (CC BY 4.0), not Whisper: it detects the language itself among 25 European ones (English, French, German, Spanish, Italian…) and can't translate, so **Translate to English** is greyed out while it is active. macOS uses [Parakeet Ultra](https://huggingface.co/FluidInference/parakeet-ultra-coreml), a post-trained version, on the Neural Engine; Windows uses the [v3 int8 export](https://huggingface.co/csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8) on the CPU.
 
 ## Updates
 
@@ -257,6 +260,7 @@ WisperKit was **vibe-coded**: designed and built through conversation with an AI
 
 - [Whisper](https://github.com/openai/whisper) by OpenAI — speech recognition models (MIT)
 - [WhisperKit](https://github.com/argmaxinc/WhisperKit) by Argmax — Core ML inference on Apple Silicon (MIT)
+- [Parakeet TDT](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3) by NVIDIA (CC BY 4.0) and [Parakeet Ultra](https://huggingface.co/moondream/parakeet-ultra) by Moondream — speech recognition models; [FluidAudio](https://github.com/FluidInference/FluidAudio) (Apache 2.0) on macOS, [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) (Apache 2.0) on Windows
 - [KeyboardShortcuts](https://github.com/sindresorhus/KeyboardShortcuts) by Sindre Sorhus — global shortcut recorder (MIT)
 - [Sparkle](https://sparkle-project.org) — macOS updates (MIT)
 - Windows: [whisper.cpp](https://github.com/ggerganov/whisper.cpp) (MIT), [Whisper.net](https://github.com/sandrohanea/whisper.net) (MIT), [NAudio](https://github.com/naudio/NAudio) (MIT), [H.NotifyIcon](https://github.com/HavenDV/H.NotifyIcon) (MIT)

@@ -194,6 +194,13 @@ public class DecodingPlanTests
         Assert.Equal(new DecodingPlan(false, "en"), DecodingPlan.Make("fr", true, true));
 
     [Fact]
+    public void ModelWithoutTranslationTranscribesInTheSpokenLanguage()
+    {
+        Assert.Equal(new DecodingPlan(false, "fr"), DecodingPlan.Make("fr", true, false, modelCanTranslate: false));
+        Assert.Equal(new DecodingPlan(false, null), DecodingPlan.Make("auto", true, false, modelCanTranslate: false));
+    }
+
+    [Fact]
     public async Task ControllerPassesTranslateFlag()
     {
         var transcriber = new FakeTranscriber();

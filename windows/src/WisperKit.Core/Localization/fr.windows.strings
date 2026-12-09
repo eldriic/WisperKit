@@ -20,6 +20,7 @@
 "550 MB" = "550 Mo";
 "1.1 GB" = "1,1 Go";
 "470 MB" = "470 Mo";
+"670 MB" = "670 Mo";
 "%@ GB" = "%@ Go";
 "Performance" = "Performances";
 "Use the graphics card (Vulkan)" = "Utiliser la carte graphique (Vulkan)";

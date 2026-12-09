@@ -186,6 +186,27 @@ struct IntegrationTests {
         #expect(lower.contains("table") && (lower.contains("hello") || lower.contains("would") || lower.contains("tonight")))
     }
 
+    /// Parakeet Ultra (FluidAudio, ~630 Mo) : la traduction demandée est ignorée, le texte reste en français.
+    @Test func parakeetTranscribesFrenchSpeech() async throws {
+        let dir = FileManager.default.temporaryDirectory.appending(path: "wk-pk-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let wav = dir.appending(path: "phrase.wav")
+        let say = Process()
+        say.executableURL = URL(filePath: "/usr/bin/say")
+        say.arguments = ["-v", "Thomas", "-o", wav.path, "--data-format=LEF32@16000",
+                         "Bonjour, je veux créer une application de budget."]
+        try say.run(); say.waitUntilExit()
+
+        let t = Transcriber()
+        try await t.load(.parakeet)
+        let samples = try Self.readFloats(wav)
+        let clock = ContinuousClock()
+        var text = ""
+        let elapsed = try await clock.measure { text = try await t.transcribe(samples, language: "fr", translate: true) }
+        print("Parakeet (\(elapsed)): \(text)")
+        #expect(TextCleaner.clean(text).lowercased().contains("budget"))
+    }
+
     static func readFloats(_ url: URL) throws -> [Float] {
         let data = try Data(contentsOf: url)
         // Cherche le bloc « data » du WAV et lit le PCM float32 qui suit.
@@ -271,5 +292,28 @@ struct IntegrationTests {
     @Test func turboForcesEnglishOutputInstead() {
         #expect(DecodingPlan.make(language: "fr", translate: true, modelIsTurbo: true)
                 == DecodingPlan(translateTask: false, language: "en"))
+    }
+
+    @Test func modelWithoutTranslationTranscribesInTheSpokenLanguage() {
+        #expect(DecodingPlan.make(language: "fr", translate: true, modelIsTurbo: false, modelCanTranslate: false)
+                == DecodingPlan(translateTask: false, language: "fr"))
+        #expect(DecodingPlan.make(language: "auto", translate: true, modelIsTurbo: false, modelCanTranslate: false)
+                == DecodingPlan(translateTask: false, language: nil))
+    }
+}
+
+@Suite struct ModelCatalogTests {
+    @Test func onlyWhisperModelsTranslate() {
+        #expect(WhisperModel.all.filter { !$0.canTranslate } == [.parakeet])
+        #expect(WhisperModel.named("parakeet-ultra") == .parakeet)
+    }
+
+    @Test func parakeetLivesInItsRepoFolder() {
+        let base = URL(filePath: "/tmp/wk")
+        // Dossier où FluidAudio range réellement le modèle (vérifié par un vrai téléchargement).
+        #expect(ModelStore.folder(for: .parakeet, base: base).path
+                == "/tmp/wk/models/FluidInference/parakeet-ultra")
+        #expect(ModelStore.folder(for: .base, base: base).path
+                == "/tmp/wk/models/argmaxinc/whisperkit-coreml/openai_whisper-base")
     }
 }
