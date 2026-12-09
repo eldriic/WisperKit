@@ -1,6 +1,6 @@
 cask "wisperkit" do
-  version "0.3.0"
-  sha256 "6b3390c5a91734581e53fdf4198aeea45b2d6e0f10e5710cb4a637d6141969df"
+  version "0.4.0"
+  sha256 "082173632d8fcf8be3f5243952d1cd69fedc0943a34527010482d6ec31d7f27b"
 
   url "https://github.com/eldriic/WisperKit/releases/download/v#{version}/WisperKit.dmg"
   name "WisperKit"
