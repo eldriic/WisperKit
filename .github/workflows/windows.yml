@@ -3,9 +3,9 @@ name: Windows
 on:
   push:
     branches: [main, "feat/**"]
-    paths: ["windows/**", ".github/workflows/windows.yml"]
+    paths: ["windows/**", "Tests/Fixtures/**", ".github/workflows/windows.yml"]
   pull_request:
-    paths: ["windows/**", ".github/workflows/windows.yml"]
+    paths: ["windows/**", "Tests/Fixtures/**", ".github/workflows/windows.yml"]
   release:
     types: [published]
   workflow_dispatch:
@@ -36,7 +36,7 @@ jobs:
       - name: Version
         id: version
         run: |
-          $v = if ("${{ github.event_name }}" -eq "release") { "${{ github.event.release.tag_name }}".TrimStart("v") } else { "0.3.0" }
+          $v = if ("${{ github.event_name }}" -eq "release") { "${{ github.event.release.tag_name }}".TrimStart("v") } else { "0.4.0" }
           "value=$v" >> $env:GITHUB_OUTPUT
 
       - name: Tests

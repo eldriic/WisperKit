@@ -28,91 +28,16 @@ import Testing
         #expect(Vocabulary("-> KQL").isEmpty)
     }
 
-    @Test func restoresTermCasing() {
-        let v = Vocabulary("KQL\nSentinel")
-        #expect(v.apply(to: "une requête kql dans sentinel") == "une requête KQL dans Sentinel")
-    }
-
-    @Test func replacesWholeWordsOnly() {
-        let v = Vocabulary("edr -> EDR")
-        #expect(v.apply(to: "L'edr a bloqué, pas le vedrine.") == "L'EDR a bloqué, pas le vedrine.")
-    }
-
-    @Test func replacementIsCaseInsensitiveAndKeepsPunctuation() {
-        let v = Vocabulary("Cool Elle -> KQL")
-        #expect(v.apply(to: "Écris du cool elle, puis du COOL ELLE.") == "Écris du KQL, puis du KQL.")
-    }
-
-    @Test func longestReplacementWins() {
-        let v = Vocabulary("cool elle -> KQL\ncool elle requête -> requête KQL")
-        #expect(v.apply(to: "une cool elle requête") == "une requête KQL")
-    }
-
-    @Test func emptyReplacementDeletesWordCleanly() {
-        let v = Vocabulary("euh ->")
-        #expect(v.apply(to: "Alors euh on lance euh, le scan") == "Alors on lance, le scan")
-    }
-
-    @Test func specialCharactersAreLiteral() {
-        let v = Vocabulary("c plus plus -> C++\n$HOME")
-        #expect(v.apply(to: "en c plus plus dans $home") == "en C++ dans $HOME")
-    }
-
-    @Test func promptListsWordsOnceInOrder() {
-        let v = Vocabulary("KQL\nSentinel\ncool elle -> KQL\nedr -> EDR")
-        #expect(v.prompt == "KQL, Sentinel, EDR")
-    }
-
     @Test func promptIsBounded() {
         let v = Vocabulary((1...200).map { "mot\($0)" }.joined(separator: "\n"))
         #expect((v.prompt?.count ?? 0) <= Vocabulary.promptLimit)
     }
-
-    @Test func detectsPromptEcho() {
-        let v = Vocabulary("KQL\nSentinel")
-        #expect(v.isPromptEcho("KQL, Sentinel."))
-        #expect(!v.isPromptEcho("Lance la requête KQL dans Sentinel"))
-        #expect(!Vocabulary().isPromptEcho(""))
-    }
 }
 
+/// Cas de SpeechTrimmer : voir ParityTests (Tests/Fixtures/parity.json).
 @Suite struct SpeechTrimmerTests {
     static func tone(_ seconds: Double, amplitude: Float) -> [Float] {
         (0..<Int(seconds * 16_000)).map { amplitude * sin(Float($0) * 0.2) }
-    }
-
-    @Test func emptyIsSilent() {
-        #expect(SpeechTrimmer.trim([]) == .silent)
-    }
-
-    @Test func digitalSilenceIsSilent() {
-        #expect(SpeechTrimmer.trim([Float](repeating: 0, count: 32_000)) == .silent)
-    }
-
-    @Test func faintNoiseIsSilent() {
-        #expect(SpeechTrimmer.trim(Self.tone(2, amplitude: 0.0005)) == .silent) // ≈ -69 dBFS
-    }
-
-    @Test func steadySignalIsKeptWhole() {
-        let samples = Self.tone(2, amplitude: 0.1)
-        #expect(SpeechTrimmer.trim(samples) == .speech(samples))
-    }
-
-    @Test func trimsLeadingAndTrailingSilenceWithPadding() {
-        let quiet = Self.tone(1, amplitude: 0.001), voice = Self.tone(1, amplitude: 0.2)
-        let samples = quiet + voice + quiet
-        guard case .speech(let kept) = SpeechTrimmer.trim(samples) else { Issue.record("silence"); return }
-        // 1 s de voix + 0,3 s de marge de chaque côté, à une trame près.
-        #expect(abs(kept.count - (16_000 + 2 * SpeechTrimmer.padding)) <= SpeechTrimmer.frame)
-        #expect(kept.contains { abs($0) > 0.1 })
-    }
-
-    @Test func quietMicrophoneStillTrims() {
-        // Micro Windows brut : voix vers -40 dBFS, fond vers -65 dBFS.
-        let quiet = Self.tone(1, amplitude: 0.0008), voice = Self.tone(1, amplitude: 0.014)
-        guard case .speech(let kept) = SpeechTrimmer.trim(quiet + voice + quiet) else { Issue.record("silence"); return }
-        #expect(kept.count < 32_000)
-        #expect(kept.count >= 16_000)
     }
 }
 

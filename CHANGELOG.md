@@ -4,6 +4,8 @@ All notable changes to WisperKit are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-09
+
 ### Added
 - **Parakeet model** (macOS and Windows): NVIDIA's Parakeet TDT 0.6B, an alternative to Whisper that is faster and often more accurate, in 25 European languages including English and French. It is now the **default model** for new installs; if you already downloaded `large-v3-turbo`, it stays your model. macOS runs Parakeet Ultra (a post-trained v3, about 630 MB) on the Neural Engine through [FluidAudio](https://github.com/FluidInference/FluidAudio); Windows runs Parakeet v3 (int8, about 670 MB) on the CPU through [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx). Parakeet can't translate: **Translate to English** is greyed out while it is the active model.
 - **Vocabulary** (macOS and Windows): a new **Vocabulary** page in the settings for the names, acronyms and jargon WisperKit should get right, one per line. A word (`KQL`) is always written with your spelling and capitalization, and Whisper models also listen for it; a replacement (`edr -> EDR`) fixes what the model keeps mishearing, and an empty right side deletes a word.
@@ -69,6 +71,7 @@ First public release.
 ### Installation
 - Signed DMG on GitHub Releases and a Homebrew cask (`brew tap eldriic/tap && brew trust eldriic/tap && brew install --cask wisperkit`).
 
+[0.4.0]: https://github.com/eldriic/WisperKit/releases/tag/v0.4.0
 [0.3.0]: https://github.com/eldriic/WisperKit/releases/tag/v0.3.0
 [0.2.1]: https://github.com/eldriic/WisperKit/releases/tag/v0.2.1
 [0.2.0]: https://github.com/eldriic/WisperKit/releases/tag/v0.2.0

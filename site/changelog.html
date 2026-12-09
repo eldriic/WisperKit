@@ -40,6 +40,26 @@
     </header>
     <div class="releases">
 <!-- changelog:start -->
+      <article class="release" id="v0.4.0">
+        <div class="release__meta"><time datetime="2026-12-09">December 9, 2026</time><a class="release__tag" href="https://github.com/eldriic/WisperKit/releases/tag/v0.4.0">0.4.0</a></div>
+        <div class="release__body">
+          <h2>Parakeet model, default model and translate to english</h2>
+          <h3>Added</h3>
+          <ul>
+            <li><strong>Parakeet model</strong> (macOS and Windows): NVIDIA’s Parakeet TDT 0.6B, an alternative to Whisper that is faster and often more accurate, in 25 European languages including English and French. It is now the <strong>default model</strong> for new installs; if you already downloaded <code>large-v3-turbo</code>, it stays your model. macOS runs Parakeet Ultra (a post-trained v3, about 630 MB) on the Neural Engine through <a href="https://github.com/FluidInference/FluidAudio">FluidAudio</a>; Windows runs Parakeet v3 (int8, about 670 MB) on the CPU through <a href="https://github.com/k2-fsa/sherpa-onnx">sherpa-onnx</a>. Parakeet can’t translate: <strong>Translate to English</strong> is greyed out while it is the active model.</li>
+            <li><strong>Vocabulary</strong> (macOS and Windows): a new <strong>Vocabulary</strong> page in the settings for the names, acronyms and jargon WisperKit should get right, one per line. A word (<code>KQL</code>) is always written with your spelling and capitalization, and Whisper models also listen for it; a replacement (<code>edr -&gt; EDR</code>) fixes what the model keeps mishearing, and an empty right side deletes a word.</li>
+            <li><strong>Voice commands</strong> (macOS and Windows): say “new line”, “new paragraph”, “comma”, “question mark”, “exclamation mark”, or “period” and “colon” at the end of a sentence (in French: « nouvelle ligne », « virgule », « point d’interrogation », « point »…). “Delete that” (« supprime ça ») discards what you said before it, or, said on its own, erases the dictation you just inserted (within two minutes). Can be turned off in <strong>Settings → General</strong>.</li>
+            <li><strong>Recent dictations</strong> (macOS and Windows): the menu lists your last five dictations; click one to insert it again at the cursor. They are kept in memory only and forgotten when WisperKit quits.</li>
+            <li><strong>Per-app settings</strong> (macOS and Windows): a new <strong>Apps</strong> page sets the language, the insert method (paste or type) and translation for specific apps, applied when a dictation starts in them — for example French in Slack, English and typing in a terminal.</li>
+            <li><strong>Live preview</strong> (macOS and Windows): the text appears under the indicator while you speak, refreshed about every second. Turn it off in <strong>Settings → General</strong> to save processor time.</li>
+            <li><strong>Microphone choice</strong> (macOS and Windows): pick the microphone in <strong>Settings → General</strong>, for example the built-in one so Bluetooth headphones stay in high quality. If it is unplugged, WisperKit falls back to the system default.</li>
+          </ul>
+          <h3>Changed</h3>
+          <ul>
+            <li><strong>Silence trimming</strong> (macOS and Windows): the silence before and after your speech is cut before transcription, which makes it faster and avoids made-up sentences; a recording with no voice at all is dropped without transcribing.</li>
+          </ul>
+        </div>
+      </article>
       <article class="release" id="v0.3.0">
         <div class="release__meta"><time datetime="2026-11-27">November 27, 2026</time><a class="release__tag" href="https://github.com/eldriic/WisperKit/releases/tag/v0.3.0">0.3.0</a></div>
         <div class="release__body">

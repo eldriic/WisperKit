@@ -19,6 +19,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Cas partagés avec les tests macOS (parité) -->
+    <None Include="..\..\..\Tests\Fixtures\parity.json" Link="Fixtures\parity.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\..\src\WisperKit.Core\WisperKit.Core.csproj" />
   </ItemGroup>
 

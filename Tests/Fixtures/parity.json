@@ -1,0 +1,82 @@
+{
+  "_comment": "Shared test cases run by both the macOS (Swift) and Windows (C#) test suites. Add a case here, not in one suite only.",
+
+  "textCleaner": [
+    { "input": "Ouvre le ticket 42.", "expected": "Ouvre le ticket 42." },
+    { "input": "  Bonjour   à\n tous  ", "expected": "Bonjour à tous" },
+    { "input": "", "expected": "" },
+    { "input": "   \n\t ", "expected": "" },
+    { "input": "[Musique]", "expected": "" },
+    { "input": "*applaudissements* (rires)", "expected": "" },
+    { "input": "[Musique] Salut (rires) ça va", "expected": "Salut ça va" },
+    { "input": "Alors [bruit] on y va", "expected": "Alors on y va" },
+    { "input": "Thank you for watching!", "expected": "" },
+    { "input": "  MERCI DE VOTRE ATTENTION… ", "expected": "" },
+    { "input": "You.", "expected": "" },
+    { "input": "Sous-titres réalisés par la communauté d'Amara.org", "expected": "" },
+    { "input": "You know what I mean", "expected": "You know what I mean" },
+    { "input": "Merci d'avoir regardé le schéma, on passe au code.", "expected": "Merci d'avoir regardé le schéma, on passe au code." }
+  ],
+
+  "voiceCommands": [
+    { "input": "Bonjour, je lance le scan.", "expected": "Bonjour, je lance le scan." },
+    { "input": "Bonjour. Nouvelle ligne. Comment vas-tu ?", "expected": "Bonjour.\nComment vas-tu ?" },
+    { "input": "Salut, nouvelle ligne merci", "expected": "Salut\nMerci" },
+    { "input": "Titre nouveau paragraphe le corps", "expected": "Titre\n\nLe corps" },
+    { "input": "Hello new line world", "expected": "Hello\nWorld" },
+    { "input": "Bonjour NOUVELLE LIGNE fin", "expected": "Bonjour\nFin" },
+    { "input": "bonjour virgule ça va point d'interrogation", "expected": "bonjour, ça va?" },
+    { "input": "Bonjour, virgule, ça va", "expected": "Bonjour, ça va" },
+    { "input": "hello comma world exclamation mark", "expected": "hello, world!" },
+    { "input": "wait question mark then go", "expected": "wait? Then go" },
+    { "input": "Le point clé est là", "expected": "Le point clé est là" },
+    { "input": "C'est fini point", "expected": "C'est fini." },
+    { "input": "C'est fini point. Nouvelle ligne la suite", "expected": "C'est fini.\nLa suite" },
+    { "input": "The trial period ends today", "expected": "The trial period ends today" },
+    { "input": "It ends today period", "expected": "It ends today." },
+    { "input": "Voici deux points", "expected": "Voici:" },
+    { "input": "Il a deux points d'avance", "expected": "Il a deux points d'avance" },
+    { "input": "Bonjour Paul, supprime ça. Bonjour Pierre", "expected": "Bonjour Pierre" },
+    { "input": "Une phrase ratée scratch that", "expected": "" },
+    { "input": "Supprime ça.", "expected": "", "undoPrevious": true },
+    { "input": "delete that", "expected": "", "undoPrevious": true }
+  ],
+
+  "vocabulary": [
+    { "vocabulary": "KQL\nSentinel", "input": "une requête kql dans sentinel", "expected": "une requête KQL dans Sentinel" },
+    { "vocabulary": "edr -> EDR", "input": "L'edr a bloqué, pas le vedrine.", "expected": "L'EDR a bloqué, pas le vedrine." },
+    { "vocabulary": "Cool Elle -> KQL", "input": "Écris du cool elle, puis du COOL ELLE.", "expected": "Écris du KQL, puis du KQL." },
+    { "vocabulary": "cool elle -> KQL\ncool elle requête -> requête KQL", "input": "une cool elle requête", "expected": "une requête KQL" },
+    { "vocabulary": "euh ->", "input": "Alors euh on lance euh, le scan", "expected": "Alors on lance, le scan" },
+    { "vocabulary": "c plus plus -> C++\n$HOME", "input": "en c plus plus dans $home", "expected": "en C++ dans $HOME" }
+  ],
+
+  "vocabularyPrompt": [
+    { "vocabulary": "", "prompt": null },
+    { "vocabulary": "# rien\n\n  ", "prompt": null },
+    { "vocabulary": "KQL\nSentinel\ncool elle -> KQL\nedr -> EDR", "prompt": "KQL, Sentinel, EDR" }
+  ],
+
+  "promptEcho": [
+    { "vocabulary": "KQL\nSentinel", "input": "KQL, Sentinel.", "isEcho": true },
+    { "vocabulary": "KQL\nSentinel", "input": "Lance la requête KQL dans Sentinel", "isEcho": false },
+    { "vocabulary": "", "input": "", "isEcho": false }
+  ],
+
+  "_speechTrimmerComment": "Signal = concatenated segments; segment sample i (restarting at 0) = amplitude * sin(i * 0.2) in 32-bit float, 16 kHz. Expected: \"silent\", or the kept range [start, end) of the whole signal.",
+  "speechTrimmer": [
+    { "name": "empty", "segments": [], "expected": "silent" },
+    { "name": "digital silence", "segments": [{ "seconds": 2, "amplitude": 0 }], "expected": "silent" },
+    { "name": "faint noise (-69 dBFS)", "segments": [{ "seconds": 2, "amplitude": 0.0005 }], "expected": "silent" },
+    { "name": "steady signal kept whole", "segments": [{ "seconds": 2, "amplitude": 0.1 }], "expected": { "start": 0, "end": 32000 } },
+    { "name": "silence, voice, silence",
+      "segments": [{ "seconds": 1, "amplitude": 0.001 }, { "seconds": 1, "amplitude": 0.2 }, { "seconds": 1, "amplitude": 0.001 }],
+      "expected": { "start": 11040, "end": 36960 } },
+    { "name": "quiet Windows microphone",
+      "segments": [{ "seconds": 1, "amplitude": 0.0008 }, { "seconds": 1, "amplitude": 0.014 }, { "seconds": 1, "amplitude": 0.0008 }],
+      "expected": { "start": 11040, "end": 36960 } },
+    { "name": "voice then silence",
+      "segments": [{ "seconds": 0.5, "amplitude": 0.2 }, { "seconds": 1, "amplitude": 0.001 }],
+      "expected": { "start": 0, "end": 12960 } }
+  ]
+}

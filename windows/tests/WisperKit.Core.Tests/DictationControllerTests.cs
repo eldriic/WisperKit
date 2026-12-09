@@ -112,20 +112,6 @@ public class DictationControllerTests
     }
 }
 
-public class TextCleanerTests
-{
-    [Fact] public void TrimsAndCollapsesSpaces() => Assert.Equal("Bonjour à tous", TextCleaner.Clean("  Bonjour   à\n tous  "));
-    [Fact] public void RemovesNonVerbalTokens() => Assert.Equal("Salut ça va", TextCleaner.Clean("[Musique] Salut (rires) ça va"));
-
-    [Fact]
-    public void DropsFullHallucinationOnly()
-    {
-        Assert.Equal("", TextCleaner.Clean("Sous-titres réalisés par la communauté d'Amara.org"));
-        Assert.Equal("Merci d'avoir regardé le schéma, on passe au code.",
-                     TextCleaner.Clean("Merci d'avoir regardé le schéma, on passe au code."));
-    }
-}
-
 public class AudioLevelTests
 {
     [Fact]

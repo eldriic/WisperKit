@@ -133,22 +133,6 @@ struct Boom: LocalizedError { var errorDescription: String? { "boum" } }
     }
 }
 
-@Suite struct TextCleanerTests {
-    @Test func trimsAndCollapsesSpaces() {
-        #expect(TextCleaner.clean("  Bonjour   à\n tous  ") == "Bonjour à tous")
-    }
-
-    @Test func removesNonVerbalTokens() {
-        #expect(TextCleaner.clean("[Musique] Salut (rires) ça va") == "Salut ça va")
-    }
-
-    @Test func dropsFullHallucinationOnly() {
-        #expect(TextCleaner.clean("Sous-titres réalisés par la communauté d'Amara.org") == "")
-        #expect(TextCleaner.clean("Merci d'avoir regardé le schéma, on passe au code.")
-                == "Merci d'avoir regardé le schéma, on passe au code.")
-    }
-}
-
 /// Test d'intégration réel (télécharge le modèle base, ~140 Mo) :
 /// `WK_INTEGRATION=1 swift test --filter Integration`
 @Suite(.enabled(if: ProcessInfo.processInfo.environment["WK_INTEGRATION"] == "1"))

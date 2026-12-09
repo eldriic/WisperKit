@@ -2,43 +2,6 @@ using WisperKit.Core;
 
 namespace WisperKit.Core.Tests;
 
-// Mêmes cas que VoiceCommandsTests.swift et DictationFeaturesTests.swift (parité macOS / Windows).
-public class VoiceCommandsTests
-{
-    private static string Run(string s) => VoiceCommands.Apply(s).Text;
-
-    [Fact]
-    public void PlainTextIsUnchanged() => Assert.Equal("Bonjour, je lance le scan.", Run("Bonjour, je lance le scan."));
-
-    [Theory]
-    [InlineData("Bonjour. Nouvelle ligne. Comment vas-tu ?", "Bonjour.\nComment vas-tu ?")]
-    [InlineData("Salut, nouvelle ligne merci", "Salut\nMerci")]
-    [InlineData("Titre nouveau paragraphe le corps", "Titre\n\nLe corps")]
-    [InlineData("Hello new line world", "Hello\nWorld")]
-    [InlineData("bonjour virgule ça va point d'interrogation", "bonjour, ça va?")]
-    [InlineData("Bonjour, virgule, ça va", "Bonjour, ça va")]
-    [InlineData("hello comma world exclamation mark", "hello, world!")]
-    [InlineData("wait question mark then go", "wait? Then go")]
-    [InlineData("Le point clé est là", "Le point clé est là")]
-    [InlineData("C'est fini point", "C'est fini.")]
-    [InlineData("C'est fini point. Nouvelle ligne la suite", "C'est fini.\nLa suite")]
-    [InlineData("The trial period ends today", "The trial period ends today")]
-    [InlineData("It ends today period", "It ends today.")]
-    [InlineData("Voici deux points", "Voici:")]
-    [InlineData("Il a deux points d'avance", "Il a deux points d'avance")]
-    [InlineData("Bonjour NOUVELLE LIGNE fin", "Bonjour\nFin")]
-    public void Commands(string input, string expected) => Assert.Equal(expected, Run(input));
-
-    [Fact]
-    public void DeleteThat()
-    {
-        Assert.Equal(new VoiceCommands.Result("Bonjour Pierre", false), VoiceCommands.Apply("Bonjour Paul, supprime ça. Bonjour Pierre"));
-        Assert.Equal(new VoiceCommands.Result("", false), VoiceCommands.Apply("Une phrase ratée scratch that"));
-        Assert.Equal(new VoiceCommands.Result("", true), VoiceCommands.Apply("Supprime ça."));
-        Assert.Equal(new VoiceCommands.Result("", true), VoiceCommands.Apply("delete that"));
-    }
-}
-
 sealed class LiveRecorder : IAudioRecorder
 {
     public float[] Samples = Enumerable.Range(0, 32_000).Select(i => 0.2f * MathF.Sin(i * 0.2f)).ToArray();

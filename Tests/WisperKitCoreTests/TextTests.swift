@@ -1,33 +1,6 @@
 import Testing
 @testable import WisperKitCore
 
-@Suite struct TextCleanerMoreTests {
-    @Test func keepsOrdinaryText() {
-        #expect(TextCleaner.clean("Ouvre le ticket 42.") == "Ouvre le ticket 42.")
-    }
-
-    @Test func emptyAndWhitespaceGiveEmpty() {
-        #expect(TextCleaner.clean("") == "")
-        #expect(TextCleaner.clean("   \n\t ") == "")
-        #expect(TextCleaner.clean("[Musique]") == "")
-        #expect(TextCleaner.clean("*applaudissements* (rires)") == "")
-    }
-
-    @Test func hallucinationIgnoresCaseAndTrailingPunctuation() {
-        #expect(TextCleaner.clean("Thank you for watching!") == "")
-        #expect(TextCleaner.clean("  MERCI DE VOTRE ATTENTION… ") == "")
-        #expect(TextCleaner.clean("You.") == "")
-    }
-
-    @Test func shortWordInsideSentenceIsKept() {
-        #expect(TextCleaner.clean("You know what I mean") == "You know what I mean")
-    }
-
-    @Test func nonVerbalTokenInsideWordsCollapsesSpaces() {
-        #expect(TextCleaner.clean("Alors [bruit] on y va") == "Alors on y va")
-    }
-}
-
 @MainActor
 @Suite struct TextInserterChunkTests {
     @Test func splitsBySize() {
