@@ -29,7 +29,7 @@ No account, no subscription, no audio ever leaves your computer.
 
 ## Features
 
-- **Dictate anywhere** — a global shortcut works in every app; the text is pasted at the cursor, and your clipboard is restored afterwards.
+- **Dictate anywhere** — a global shortcut works in every app; the text is pasted at the cursor, and your clipboard is restored once the app has read it.
 - **Fast and accurate** — `Parakeet` runs on the Neural Engine and transcribes a few seconds of speech in about 1–3 s, with the model kept warm in memory.
 - **Toggle or push-to-talk** — press once to start and once to stop, or hold the shortcut while you speak. <kbd>Esc</kbd> cancels.
 - **Live indicator** — a small floating pill with waves that follow your voice, a timer while listening and a distinct state while transcribing.
@@ -37,9 +37,9 @@ No account, no subscription, no audio ever leaves your computer.
 - **Speak any language, get English text** — turn on **Translate to English** and WisperKit writes your words in English, whatever language you speak (French, Spanish, German… all the [languages Whisper understands](https://github.com/openai/whisper#available-models-and-languages)). Leave it off and the text stays in the language you spoke, detected automatically.
 - **Voice commands** — say “new line”, “comma”, “question mark”… or “delete that” to erase what you just dictated. French works too (« nouvelle ligne », « virgule », « supprime ça »).
 - **See it as you speak** — a live preview of the text under the indicator.
-- **Per-app settings** — French in Slack, English and typing in your terminal: set language, insert method and translation per app.
+- **Per-app settings** — French in Slack, English and typing in your terminal: set language, insert method, translation, and whether to press Return afterwards, per app.
 - **Recent dictations** — the last five, in memory only, one click to insert again.
-- **Your vocabulary** — teach WisperKit the names, acronyms and jargon it should spell your way (`KQL`), and fix what it keeps mishearing (`edr -> EDR`).
+- **Your vocabulary** — teach WisperKit the names, acronyms and jargon it should spell your way (`KQL`), even when slightly misheard, and fix what it keeps mishearing (`edr -> EDR`).
 - **Clipboard-free mode** — optionally types the text key by key so your clipboard is never touched (pasted text is also flagged so clipboard managers skip it).
 - **English and French interface** — switch instantly in the settings.
 - **Updates itself** — a daily check, one click to install, signed and verified.
@@ -288,9 +288,9 @@ Site : [wisperkit.eldriic.com](https://wisperkit.eldriic.com).
 
 **Traduction** : active **Traduire en anglais** et parle dans ta langue, le texte s'écrit directement en anglais. Option désactivée, le texte reste dans la langue parlée (détectée automatiquement).
 
-**Commandes vocales** : « nouvelle ligne », « nouveau paragraphe », « virgule », « point d'interrogation », « point » en fin de phrase ; « supprime ça » efface ce qui précède, ou, dit seul, la dictée que tu viens d'insérer. **Réglages → Apps** règle langue, insertion et traduction par app. Le menu garde tes 5 dernières dictées (en mémoire seulement) pour les réinsérer, et l'indicateur affiche le texte pendant que tu parles.
+**Commandes vocales** : « nouvelle ligne », « nouveau paragraphe », « virgule », « point d'interrogation », « point » en fin de phrase ; « supprime ça » efface ce qui précède, ou, dit seul, la dictée que tu viens d'insérer. **Réglages → Apps** règle langue, insertion, traduction et envoi avec ↩ par app. Le menu garde tes 5 dernières dictées (en mémoire seulement) pour les réinsérer, et l'indicateur affiche le texte pendant que tu parles.
 
-**Vocabulaire** : dans **Réglages → Vocabulaire**, un mot par ligne (`KQL`) pour qu'il soit toujours écrit ainsi, ou un remplacement (`edr -> EDR`) pour corriger ce que le modèle entend mal. Le micro se choisit dans **Réglages → Général**.
+**Vocabulaire** : dans **Réglages → Vocabulaire**, un mot par ligne (`KQL`) pour qu'il soit toujours écrit ainsi, même légèrement mal entendu, ou un remplacement (`edr -> EDR`) pour corriger ce que le modèle entend mal. Le micro se choisit dans **Réglages → Général**.
 
 **Windows** : télécharge [`WisperKit-Setup-x64.exe`](https://github.com/eldriic/WisperKit/releases/latest/download/WisperKit-Setup-x64.exe) (ou [`-arm64`](https://github.com/eldriic/WisperKit/releases/latest/download/WisperKit-Setup-arm64.exe) sur un PC Snapdragon), lance-le (sans droits administrateur, ou pour tous les utilisateurs au choix), puis si SmartScreen s'affiche : **Informations complémentaires → Exécuter quand même**. L'installeur n'étant pas encore signé, Edge ou Chrome peuvent retenir le téléchargement : ouvre la liste des téléchargements (<kbd>Ctrl</kbd> <kbd>J</kbd>) et choisis **Conserver**. Raccourci par défaut : <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>D</kbd>.
 

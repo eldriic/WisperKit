@@ -201,15 +201,16 @@ internal sealed class SettingsWindow : Window
 
         if (_app.Settings.Profiles.Count == 0)
         {
-            body.Children.Add(Theme.Card(Theme.Row(L("No app yet"), L("Example: French in Slack, English and typing in Terminal."), new Border())));
+            body.Children.Add(Theme.Card(Theme.Row(L("No app yet"), L("Example: French and send with Enter in Slack, English and typing in Terminal."), new Border())));
             return;
         }
         body.Children.Add(Theme.Card(_app.Settings.Profiles.Select(p => (UIElement?)ProfileRow(p)).ToArray()));
     }
 
-    private Grid ProfileRow(AppProfile p)
+    /// <summary>Nom et suppression sur une ligne, réglages dessous : quatre menus ne tiennent pas à côté du nom.</summary>
+    private StackPanel ProfileRow(AppProfile p)
     {
-        var controls = new StackPanel { Orientation = Orientation.Horizontal };
+        var controls = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 12) };
         void Add(UIElement e) { if (e is FrameworkElement f) f.Margin = new Thickness(0, 0, 6, 0); controls.Children.Add(e); }
         Add(Theme.PillMenu(p.Language ?? "", [("", L("Language")), ("auto", L("Auto-detect")), ("en", L("English")), ("fr", L("French"))],
             v => _app.UpdateProfile(p with { Language = v.Length == 0 ? null : v })));
@@ -217,8 +218,11 @@ internal sealed class SettingsWindow : Window
             v => _app.UpdateProfile(p with { Insertion = v })));
         Add(Theme.PillMenu(p.Translate, [(null, L("Translation")), ((bool?)true, L("Translate")), (false, L("Don't translate"))],
             v => _app.UpdateProfile(p with { Translate = v })));
-        controls.Children.Add(Theme.PillButton(L("Remove"), () => _app.RemoveProfile(p.Id), Theme.Secondary, glyph: ""));
-        return Theme.Row(p.Name, null, controls);
+        Add(Theme.PillMenu(p.Submit, [(null, L("Don't send")), ((SubmitKey?)SubmitKey.Enter, L("Send with Enter")), (SubmitKey.ModifierEnter, L("Send with Ctrl+Enter"))],
+            v => _app.UpdateProfile(p with { Submit = v })));
+        var header = Theme.Row(p.Name, null, Theme.PillButton(L("Remove"), () => _app.RemoveProfile(p.Id), Theme.Secondary, glyph: ""));
+        header.Margin = new Thickness(0, 12, 0, 8);
+        return new StackPanel { Children = { header, controls } };
     }
 
     // ---- Vocabulaire ----
@@ -303,7 +307,7 @@ internal sealed class SettingsWindow : Window
         body.Children.Add(Theme.SectionTitle(L("How it works")));
         body.Children.Add(Theme.Card(
             Theme.Row(L("Keep the spelling"),
-                L("Leave “Write” empty: the word is written with exactly this spelling and capitalization. Whisper models also listen for it."),
+                L("Leave “Write” empty: the word is written with exactly this spelling and capitalization, even when slightly misheard. Whisper models also listen for it."),
                 VocabularyExample("KQL", L("same"))),
             Theme.Row(L("Fix a word"), L("What the model writes on the left, what you want on the right."),
                 VocabularyExample("cool elle", "KQL")),

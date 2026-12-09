@@ -148,7 +148,7 @@
 "Add a word" = "Ajouter un mot";
 "Remove this word from the text" = "Retirer ce mot du texte";
 "Keep the spelling" = "Garder l'orthographe";
-"Leave “Write” empty: the word is written with exactly this spelling and capitalization. Whisper models also listen for it." = "Laisse « Écrire » vide : le mot est écrit avec exactement cette orthographe et ces majuscules. Les modèles Whisper y prêtent aussi l'oreille.";
+"Leave “Write” empty: the word is written with exactly this spelling and capitalization, even when slightly misheard. Whisper models also listen for it." = "Laisse « Écrire » vide : le mot est écrit avec exactement cette orthographe et ces majuscules, même légèrement mal entendu. Les modèles Whisper y prêtent aussi l'oreille.";
 "Fix a word" = "Corriger un mot";
 "What the model writes on the left, what you want on the right." = "À gauche ce que le modèle écrit, à droite ce que tu veux.";
 "Remove a word" = "Supprimer un mot";
@@ -171,7 +171,10 @@
 "No other open app" = "Aucune autre app ouverte";
 "Add an open app" = "Ajouter une app ouverte";
 "No app yet" = "Aucune app pour l'instant";
-"Example: French in Slack, English and typing in Terminal." = "Exemple : français dans Slack, anglais et frappe dans le Terminal.";
+"Example: French and send with Return in Slack, English and typing in Terminal." = "Exemple : français et envoi avec ↩ dans Slack, anglais et frappe dans le Terminal.";
+"Don't send" = "Ne pas envoyer";
+"Send with Return" = "Envoyer avec ↩";
+"Send with ⌘Return" = "Envoyer avec ⌘↩";
 "Language" = "Langue";
 "Insert as" = "Insertion";
 "Paste" = "Coller";

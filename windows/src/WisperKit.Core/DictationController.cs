@@ -185,7 +185,7 @@ public sealed class DictationController
     /// <summary>Réinsère une dictée de l'historique au curseur.</summary>
     public DeliveryResult Reinsert(string text)
     {
-        var result = _output.Deliver(text, true, InsertionMethod, RestoreClipboard);
+        var result = _output.Deliver(text, true, InsertionMethod, RestoreClipboard, null);
         Remember(text, result);
         StateChanged?.Invoke();
         return result;
@@ -231,7 +231,7 @@ public sealed class DictationController
             EventRaised?.Invoke(new Event.Cancelled());
             return;
         }
-        var result = _output.Deliver(text, AutoInsert, EffectiveMethod, RestoreClipboard);
+        var result = _output.Deliver(text, AutoInsert, EffectiveMethod, RestoreClipboard, ActiveProfile?.Submit);
         Remember(text, result);
         SetState(DictationState.Idle);
         EventRaised?.Invoke(new Event.Delivered(result));
@@ -326,4 +326,6 @@ public sealed record AppProfile(string Id, string Name)
     public string? Language { get; init; }
     public bool? Translate { get; init; }
     public InsertionMethod? Insertion { get; init; }
+    /// <summary>Touche après l'insertion (null : aucune ; pas de réglage général, trop risqué partout).</summary>
+    public SubmitKey? Submit { get; init; }
 }

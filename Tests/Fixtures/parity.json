@@ -48,7 +48,17 @@
     { "vocabulary": "Cool Elle -> KQL", "input": "Écris du cool elle, puis du COOL ELLE.", "expected": "Écris du KQL, puis du KQL." },
     { "vocabulary": "cool elle -> KQL\ncool elle requête -> requête KQL", "input": "une cool elle requête", "expected": "une requête KQL" },
     { "vocabulary": "euh ->", "input": "Alors euh on lance euh, le scan", "expected": "Alors on lance, le scan" },
-    { "vocabulary": "c plus plus -> C++\n$HOME", "input": "en c plus plus dans $home", "expected": "en C++ dans $HOME" }
+    { "vocabulary": "c plus plus -> C++\n$HOME", "input": "en c plus plus dans $home", "expected": "en C++ dans $HOME" },
+    { "vocabulary": "eldriic", "input": "Le compte eldric sur GitHub.", "expected": "Le compte eldriic sur GitHub." },
+    { "vocabulary": "Kubernetes", "input": "un cluster kubernets, puis cubernetes", "expected": "un cluster Kubernetes, puis Kubernetes" },
+    { "vocabulary": "ChargeBee", "input": "on passe par charge b pour la facture", "expected": "on passe par ChargeBee pour la facture" },
+    { "vocabulary": "ChargeBee", "input": "c'est charge. Bee arrive", "expected": "c'est charge. Bee arrive" },
+    { "vocabulary": "Proxmox", "input": "un conteneur sur proxmax", "expected": "un conteneur sur Proxmox" },
+    { "vocabulary": "Défenseur", "input": "le defenseur a bloqué", "expected": "le Défenseur a bloqué" },
+    { "vocabulary": "Defender", "input": "il faut défendre le poste", "expected": "il faut défendre le poste" },
+    { "vocabulary": "Sentinel", "input": "les sentinels et la sentinelle", "expected": "les sentinels et la sentinelle" },
+    { "vocabulary": "$HOME\nKQL", "input": "chez un homme, une requête kqm", "expected": "chez un homme, une requête kqm" },
+    { "vocabulary": "Splunk", "input": "Le spunk et le plunk", "expected": "Le Splunk et le plunk" }
   ],
 
   "vocabularyPrompt": [

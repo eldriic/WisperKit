@@ -120,6 +120,20 @@ public class DictationFeaturesTests
         await Dictate(c);
         Assert.Equal(("fr", false), t.Calls[0]);
         Assert.Equal([InsertionMethod.Paste], out_.Methods);
+        Assert.Equal([null], out_.Submits);
+    }
+
+    [Fact]
+    public async Task ProfileSubmitKeyIsPassedButNotOnReinsert()
+    {
+        var out_ = new FakeOutput();
+        var c = new DictationController(new FakeRecorder(), new ScriptedTranscriber("Envoie ça."), out_)
+        {
+            ProfileProvider = () => new AppProfile("slack", "Slack") { Submit = SubmitKey.Enter },
+        };
+        await Dictate(c);
+        c.Reinsert("Envoie ça.");
+        Assert.Equal([SubmitKey.Enter, null], out_.Submits);
     }
 
     [Fact]
@@ -128,7 +142,7 @@ public class DictationFeaturesTests
         var path = Path.Combine(Path.GetTempPath(), "wk-prof-" + Guid.NewGuid() + ".json");
         var s = new AppSettings
         {
-            Profiles = [new("slack", "Slack") { Language = "fr" }, new("WindowsTerminal", "Terminal") { Insertion = InsertionMethod.Type }],
+            Profiles = [new("slack", "Slack") { Language = "fr", Submit = SubmitKey.ModifierEnter }, new("WindowsTerminal", "Terminal") { Insertion = InsertionMethod.Type }],
         };
         s.Save(path);
         var loaded = AppSettings.Load(path);

@@ -20,7 +20,7 @@ enum Snapshots {
         // Profils d'exemple le temps des captures (réglage persisté : remis ensuite).
         let savedProfiles = app.profiles, savedVocabulary = app.vocabulary
         app.vocabulary = "KQL\nSentinel\ncool elle -> KQL\neuh ->"
-        app.profiles = [AppProfile(id: "com.tinyspeck.slackmacgap", name: "Slack", language: "fr"),
+        app.profiles = [AppProfile(id: "com.tinyspeck.slackmacgap", name: "Slack", language: "fr", submit: .enter),
                         AppProfile(id: "com.apple.Terminal", name: "Terminal", language: "en", insertion: .type)]
         app.dictation.seedForSnapshots(history: ["Je lance une requête KQL dans Sentinel.", "Salut,\nOn se voit demain ?",
                                                  "Thanks for the quick review!"])

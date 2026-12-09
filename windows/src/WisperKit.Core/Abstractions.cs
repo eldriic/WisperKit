@@ -44,6 +44,15 @@ public enum InsertionMethod
     Type,
 }
 
+/// <summary>Touche envoyée après l'insertion (réglage par app) : envoie le message dans une messagerie, un terminal…</summary>
+public enum SubmitKey
+{
+    /// <summary>Entrée.</summary>
+    Enter,
+    /// <summary>Ctrl+Entrée (⌘↩ sous macOS).</summary>
+    ModifierEnter,
+}
+
 /// <summary>Ce qu'il est advenu du texte transcrit.</summary>
 public enum DeliveryResult
 {
@@ -58,7 +67,8 @@ public enum DeliveryResult
 /// <summary>Destination du texte transcrit.</summary>
 public interface ITextOutput
 {
-    DeliveryResult Deliver(string text, bool autoInsert, InsertionMethod method, bool restoreClipboard);
+    /// <param name="submit">Touche envoyée une fois le texte inséré (jamais s'il n'a pas pu l'être).</param>
+    DeliveryResult Deliver(string text, bool autoInsert, InsertionMethod method, bool restoreClipboard, SubmitKey? submit);
     /// <summary>Efface les derniers caractères tapés (« supprime ça »).</summary>
     void Erase(int characters);
 }

@@ -5,7 +5,8 @@ namespace WisperKit.Core;
 /// <summary>Vocabulaire personnel, saisi en texte libre (une entrée par ligne), mêmes règles que Vocabulary.swift :
 /// <c>KQL</c> → mot à reconnaître, sa casse est rétablie ; <c>cool elle -> KQL</c> → remplacement
 /// (<c>-></c>, <c>=></c> ou <c>→</c>), insensible à la casse, mot entier ; <c># commentaire</c> → ignoré.
-/// Avec Whisper, les mots servent aussi d'amorce (prompt) ; Parakeet n'a que les remplacements.</summary>
+/// Avec Whisper, les mots servent aussi d'amorce (prompt) ; avec Parakeet, ils sont appliqués après coup,
+/// y compris mal entendus (Vocabulary.Fuzzy.cs).</summary>
 public sealed partial class Vocabulary
 {
     public sealed record Replacement(string Heard, string Written);
@@ -98,7 +99,8 @@ public sealed partial class Vocabulary
         }
     }
 
-    /// <summary>Applique les remplacements (les plus longs d'abord) puis la casse des mots.</summary>
+    /// <summary>Applique les remplacements (les plus longs d'abord), la casse des mots puis la correspondance
+    /// approximative (Vocabulary.Fuzzy.cs).</summary>
     public string Apply(string text)
     {
         var output = text;
@@ -106,6 +108,7 @@ public sealed partial class Vocabulary
             output = ReplaceWholeWord(r.Heard, r.Written, output);
         foreach (var term in Terms)
             output = ReplaceWholeWord(term, term, output);
+        output = ApplyFuzzy(output);
         if (Replacements.Any(r => r.Written.Length == 0))
         {
             // Un mot supprimé laisse des espaces doubles ou un espace avant la ponctuation.

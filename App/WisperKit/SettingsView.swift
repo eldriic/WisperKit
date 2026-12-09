@@ -218,7 +218,7 @@ struct AppsPage: View {
             if app.profiles.isEmpty {
                 SettingsCard {
                     SettingsRow(title: L("No app yet"),
-                                description: L("Example: French in Slack, English and typing in Terminal.")) { EmptyView() }
+                                description: L("Example: French and send with Return in Slack, English and typing in Terminal.")) { EmptyView() }
                 }
             } else {
                 SettingsCard {
@@ -228,8 +228,15 @@ struct AppsPage: View {
         }
     }
 
+    /// Nom et suppression sur une ligne, réglages dessous : quatre menus ne tiennent pas à côté du nom.
     private func row(_ profile: AppProfile) -> some View {
-        SettingsRow(title: profile.name) {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text(profile.name).font(.system(size: 13)).foregroundStyle(Theme.text)
+                Spacer()
+                Button { app.removeProfile(profile.id) } label: { Image(systemName: "trash") }
+                    .buttonStyle(PillButtonStyle(foreground: Theme.secondary)).help(L("Remove"))
+            }
             HStack(spacing: 6) {
                 PillMenu(selection: binding(profile, \.language), options: [
                     (nil, L("Language")), ("auto", L("Auto-detect")), ("en", L("English")), ("fr", L("French")),
@@ -240,10 +247,12 @@ struct AppsPage: View {
                 PillMenu(selection: binding(profile, \.translate), options: [
                     (nil, L("Translation")), (true, L("Translate")), (false, L("Don't translate")),
                 ])
-                Button { app.removeProfile(profile.id) } label: { Image(systemName: "trash") }
-                    .buttonStyle(PillButtonStyle(foreground: Theme.secondary)).help(L("Remove"))
+                PillMenu(selection: binding(profile, \.submit), options: [
+                    (nil, L("Don't send")), (.enter, L("Send with Return")), (.modifierEnter, L("Send with ⌘Return")),
+                ])
             }
         }
+        .padding(.vertical, 12)
     }
 
     private func binding<T>(_ profile: AppProfile, _ key: WritableKeyPath<AppProfile, T>) -> Binding<T> {
@@ -321,7 +330,7 @@ struct VocabularyPage: View {
             SectionTitle(text: L("How it works")).padding(.top, 18)
             SettingsCard {
                 SettingsRow(title: L("Keep the spelling"),
-                            description: L("Leave “Write” empty: the word is written with exactly this spelling and capitalization. Whisper models also listen for it.")) {
+                            description: L("Leave “Write” empty: the word is written with exactly this spelling and capitalization, even when slightly misheard. Whisper models also listen for it.")) {
                     example("KQL", L("same"))
                 }
                 SettingsRow(title: L("Fix a word"),

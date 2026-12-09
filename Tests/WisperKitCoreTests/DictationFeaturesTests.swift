@@ -121,13 +121,25 @@ struct ScriptedTranscriber: Transcribing {
         await dictate(c)
         #expect(script.calls.first?.language == "fr")
         #expect(out.methods == [.paste])
+        #expect(out.submits == [nil])
+    }
+
+    @Test func profileSubmitKeyIsPassedButNotOnReinsert() async {
+        let out = FakeOutput(), script = Script(["Envoie ça."])
+        let c = DictationController(recorder: FakeRecorder(), transcriber: ScriptedTranscriber(script: script), output: out)
+        c.profileProvider = { AppProfile(id: "com.tinyspeck.slackmacgap", name: "Slack", submit: .enter) }
+        await dictate(c)
+        _ = c.reinsert("Envoie ça.")
+        #expect(out.submits == [.enter, nil])
     }
 
     @Test func profilesRoundTripAsJSON() {
-        let list = [AppProfile(id: "com.tinyspeck.slackmacgap", name: "Slack", language: "fr"),
+        let list = [AppProfile(id: "com.tinyspeck.slackmacgap", name: "Slack", language: "fr", submit: .modifierEnter),
                     AppProfile(id: "com.apple.Terminal", name: "Terminal", translate: true, insertion: .type)]
         #expect(AppProfile.decodeList(AppProfile.encodeList(list)) == list)
         #expect(AppProfile.decodeList("pas du json").isEmpty)
+        // Réglages enregistrés avant l'auto-envoi : la clé absente vaut « aucune touche ».
+        #expect(AppProfile.decodeList(#"[{"id":"a","name":"A","language":"fr"}]"#).first?.submit == nil)
     }
 
     @Test func livePreviewShowsTextWhileRecording() async throws {

@@ -4,7 +4,12 @@ All notable changes to WisperKit are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
+### Added
+- **Send after dictating** (macOS and Windows): on the **Apps** page, an app can get <kbd>Return</kbd> or <kbd>⌘Return</kbd> (<kbd>Ctrl+Enter</kbd> on Windows) pressed after the text is inserted, to send a message in Slack or run a command in a terminal. The key is only pressed once the app has actually received the text, and never when re-inserting a recent dictation.
+
 ### Changed
+- **Reliable paste** (macOS and Windows): your previous clipboard is now restored once the app has actually read the dictation, instead of after a fixed one-second delay. A slow or busy app no longer pastes your old clipboard instead of what you said.
+- **Vocabulary** (macOS and Windows): words are now also recognized when slightly misheard or split in two (`eldric` → `eldriic`, `charge b` → `ChargeBee`), which matters most with Parakeet, the default model, since it can't be told your words in advance. Matching is deliberately cautious: words of five letters or more, one mistake allowed (two from nine letters), and plurals or longer words are left alone.
 - **Vocabulary** (macOS and Windows): the page is now a list instead of a text box. Each row reads “When I hear” → “Write”: leave the right side empty to keep a word's spelling, fill it to fix a word, or click the eraser to remove the word from the text. Your existing vocabulary shows up as is.
 
 ## [0.4.0] - 2026-12-09

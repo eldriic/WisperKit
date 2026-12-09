@@ -37,9 +37,11 @@ sealed class FakeOutput : ITextOutput
     public readonly List<InsertionMethod> Methods = [];
     public readonly List<int> Erased = [];
     public void Erase(int characters) => Erased.Add(characters);
-    public DeliveryResult Deliver(string text, bool autoInsert, InsertionMethod method, bool restoreClipboard)
+    public readonly List<SubmitKey?> Submits = [];
+    public DeliveryResult Deliver(string text, bool autoInsert, InsertionMethod method, bool restoreClipboard, SubmitKey? submit)
     {
         Delivered.Add(text);
+        Submits.Add(submit);
         Methods.Add(method);
         if (!autoInsert) return method == InsertionMethod.Type ? DeliveryResult.NotInserted : DeliveryResult.ClipboardOnly;
         return method == InsertionMethod.Type ? DeliveryResult.Typed : DeliveryResult.Pasted;

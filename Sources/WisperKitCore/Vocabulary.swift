@@ -5,7 +5,7 @@ import Foundation
 ///   `cool elle -> KQL`    → remplacement (`->`, `=>` ou `→`), insensible à la casse, mot entier
 ///   `# commentaire`       → ignoré
 /// Avec Whisper, les mots servent aussi d'amorce (prompt) pour orienter la reconnaissance ;
-/// Parakeet n'a pas d'amorce, seuls les remplacements s'appliquent.
+/// Parakeet n'a pas d'amorce : les mots lui sont appliqués après coup, y compris mal entendus (`VocabularyFuzzy.swift`).
 public struct Vocabulary: Equatable, Sendable {
     public struct Replacement: Equatable, Sendable {
         public var heard: String
@@ -95,7 +95,7 @@ public struct Vocabulary: Equatable, Sendable {
         return out.isEmpty ? nil : out
     }
 
-    /// Applique remplacements puis casse des mots. Les remplacements les plus longs passent d'abord
+    /// Applique remplacements, casse des mots puis correspondance approximative (`VocabularyFuzzy.swift`). Les remplacements les plus longs passent d'abord
     /// (« cool elle requête » avant « cool elle »).
     public func apply(to text: String) -> String {
         var out = text
@@ -105,6 +105,7 @@ public struct Vocabulary: Equatable, Sendable {
         for term in terms {
             out = Self.replaceWholeWord(term, with: term, in: out)
         }
+        out = applyFuzzy(to: out)
         if replacements.contains(where: \.written.isEmpty) {
             // Un mot supprimé laisse des espaces doubles ou un espace avant la ponctuation.
             out = out.replacingOccurrences(of: #" {2,}"#, with: " ", options: .regularExpression)

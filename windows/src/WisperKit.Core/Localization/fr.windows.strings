@@ -45,3 +45,6 @@
 "Transcribed and copied, but not inserted: press Ctrl+V, then check Settings › General." = "Transcrit et copié, mais pas inséré : appuie sur Ctrl+V, puis vérifie Réglages › Général.";
 "WisperKit lives in the notification area, next to the clock." = "WisperKit se trouve dans la zone de notification, près de l'horloge.";
 "Your voice never leaves your PC." = "Ta voix ne quitte jamais ton PC.";
+"Example: French and send with Enter in Slack, English and typing in Terminal." = "Exemple : français et envoi avec Entrée dans Slack, anglais et frappe dans le Terminal.";
+"Send with Enter" = "Envoyer avec Entrée";
+"Send with Ctrl+Enter" = "Envoyer avec Ctrl+Entrée";

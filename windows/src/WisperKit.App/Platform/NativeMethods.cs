@@ -147,6 +147,13 @@ internal static partial class NativeMethods
     [LibraryImport("user32.dll")]
     public static partial uint GetClipboardSequenceNumber();
 
+    [LibraryImport("user32.dll")]
+    public static partial IntPtr GetClipboardOwner();
+
+    // Rendu différé du presse-papiers (messages reçus par la fenêtre propriétaire).
+    public const int WM_RENDERFORMAT = 0x0305, WM_RENDERALLFORMATS = 0x0306, WM_DESTROYCLIPBOARD = 0x0307;
+    public static readonly IntPtr HWND_MESSAGE = new(-3);
+
     [LibraryImport("kernel32.dll", SetLastError = true)]
     public static partial IntPtr GlobalAlloc(uint uFlags, nuint dwBytes);
 

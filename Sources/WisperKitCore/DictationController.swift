@@ -167,7 +167,8 @@ public final class DictationController {
     /// Réinsère une dictée de l'historique au curseur.
     @discardableResult
     public func reinsert(_ text: String) -> DeliveryResult {
-        let result = output.deliver(text, autoInsert: true, method: insertionMethod, restoreClipboard: restoreClipboard)
+        let result = output.deliver(text, autoInsert: true, method: insertionMethod, restoreClipboard: restoreClipboard,
+                                    submit: nil)
         remember(text, result: result)
         return result
     }
@@ -213,7 +214,7 @@ public final class DictationController {
             return
         }
         let result = output.deliver(text, autoInsert: autoPaste, method: effectiveMethod,
-                                    restoreClipboard: restoreClipboard)
+                                    restoreClipboard: restoreClipboard, submit: activeProfile?.submit)
         remember(text, result: result)
         onEvent?(.delivered(result))
     }
@@ -284,14 +285,17 @@ public struct AppProfile: Codable, Equatable, Identifiable, Sendable {
     public var language: String?
     public var translate: Bool?
     public var insertion: InsertionMethod?
+    /// Touche après l'insertion (nil : aucune ; pas de réglage général, trop risqué partout).
+    public var submit: SubmitKey?
 
     public init(id: String, name: String, language: String? = nil, translate: Bool? = nil,
-                insertion: InsertionMethod? = nil) {
+                insertion: InsertionMethod? = nil, submit: SubmitKey? = nil) {
         self.id = id
         self.name = name
         self.language = language
         self.translate = translate
         self.insertion = insertion
+        self.submit = submit
     }
 
     /// Liste persistée en JSON (réglages).

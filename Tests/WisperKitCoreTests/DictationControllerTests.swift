@@ -43,9 +43,12 @@ final class FakeOutput: TextOutput {
     var erased: [Int] = []
     func erase(characters: Int) { erased.append(characters) }
 
-    func deliver(_ text: String, autoInsert: Bool, method: InsertionMethod, restoreClipboard: Bool) -> DeliveryResult {
+    var submits: [SubmitKey?] = []
+    func deliver(_ text: String, autoInsert: Bool, method: InsertionMethod, restoreClipboard: Bool,
+                 submit: SubmitKey?) -> DeliveryResult {
         delivered.append(text)
         methods.append(method)
+        submits.append(submit)
         guard autoInsert && pastes else { return method == .type ? .notInserted : .clipboardOnly }
         return method == .type ? .typed : .pasted
     }
