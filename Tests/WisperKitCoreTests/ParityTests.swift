@@ -33,6 +33,17 @@ struct Parity: Decodable, Sendable {
         var isEcho: Bool
         var testDescription: String { input.debugDescription }
     }
+    struct EntriesCase: Decodable, Sendable, CustomTestStringConvertible {
+        struct Row: Decodable, Sendable {
+            var heard: String
+            var written: String
+            var removes: Bool
+        }
+        var text: String
+        var entries: [Row]
+        var normalized: String
+        var testDescription: String { text.debugDescription }
+    }
     struct TrimCase: Decodable, Sendable, CustomTestStringConvertible {
         struct Segment: Decodable, Sendable {
             var seconds: Double
@@ -74,6 +85,7 @@ struct Parity: Decodable, Sendable {
     var vocabulary: [VocabularyCase]
     var vocabularyPrompt: [PromptCase]
     var promptEcho: [EchoCase]
+    var vocabularyEntries: [EntriesCase]
     var speechTrimmer: [TrimCase]
 
     static let cases: Parity = {
@@ -111,6 +123,18 @@ struct Parity: Decodable, Sendable {
     @Test(arguments: Parity.cases.promptEcho)
     func promptEcho(_ c: Parity.EchoCase) {
         #expect(Vocabulary(c.vocabulary).isPromptEcho(c.input) == c.isEcho)
+    }
+
+    @Test(arguments: Parity.cases.vocabularyEntries)
+    func vocabularyEntries(_ c: Parity.EntriesCase) {
+        let entries = Vocabulary.entries(from: c.text)
+        #expect(entries == c.entries.map { Vocabulary.Entry(heard: $0.heard, written: $0.written, removes: $0.removes) })
+        #expect(Vocabulary.text(from: entries) == c.normalized)
+        // Le texte normalisé produit le même comportement que l'original.
+        let before = Vocabulary(c.text), after = Vocabulary(c.normalized)
+        #expect(after.prompt == before.prompt)
+        let sample = "le edr et siem sur Sentinel, euh KQL"
+        #expect(after.apply(to: sample) == before.apply(to: sample))
     }
 
     @Test(arguments: Parity.cases.speechTrimmer)

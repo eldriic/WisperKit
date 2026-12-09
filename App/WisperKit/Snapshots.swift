@@ -18,7 +18,8 @@ enum Snapshots {
         app.updater.forceAvailableForSnapshots("0.3.0")
         render(MenuBarView().environment(app), size: CGSize(width: 280, height: 220), to: dir.appending(path: "menu-update.png"))
         // Profils d'exemple le temps des captures (réglage persisté : remis ensuite).
-        let savedProfiles = app.profiles
+        let savedProfiles = app.profiles, savedVocabulary = app.vocabulary
+        app.vocabulary = "KQL\nSentinel\ncool elle -> KQL\neuh ->"
         app.profiles = [AppProfile(id: "com.tinyspeck.slackmacgap", name: "Slack", language: "fr"),
                         AppProfile(id: "com.apple.Terminal", name: "Terminal", language: "en", insertion: .type)]
         app.dictation.seedForSnapshots(history: ["Je lance une requête KQL dans Sentinel.", "Salut,\nOn se voit demain ?",
@@ -57,6 +58,7 @@ enum Snapshots {
                                                    Color(red: 0.22, green: 0.10, blue: 0.28)],
                                           startPoint: .topLeading, endPoint: .bottomTrailing)),
                size: CGSize(width: 520, height: 200), to: dir.appending(path: "hud-live.png"))
+        app.vocabulary = savedVocabulary
         app.profiles = savedProfiles // exit() n'exécute pas les defer
         exit(0)
     }

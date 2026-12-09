@@ -4,6 +4,9 @@ All notable changes to WisperKit are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
+### Changed
+- **Vocabulary** (macOS and Windows): the page is now a list instead of a text box. Each row reads “When I hear” → “Write”: leave the right side empty to keep a word's spelling, fill it to fix a word, or click the eraser to remove the word from the text. Your existing vocabulary shows up as is.
+
 ## [0.4.0] - 2026-12-09
 
 ### Added

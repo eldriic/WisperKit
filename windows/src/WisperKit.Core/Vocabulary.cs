@@ -21,6 +21,38 @@ public sealed partial class Vocabulary
     {
         var terms = new List<string>();
         var replacements = new List<Replacement>();
+        foreach (var entry in Entries(text))
+        {
+            if (entry.Removes || entry.Written.Length > 0) replacements.Add(new(entry.Heard, entry.Removes ? "" : entry.Written));
+            else terms.Add(entry.Heard);
+        }
+        Terms = terms;
+        Replacements = replacements;
+    }
+
+    /// <summary>Une ligne du vocabulaire telle que l'affiche l'écran Réglages : « quand j'entends <c>Heard</c> → écrire
+    /// <c>Written</c> » ; <c>Written</c> vide = garder <c>Heard</c> tel quel ; <c>Removes</c> = retirer <c>Heard</c> du texte.</summary>
+    public sealed record Entry(string Heard, string Written = "", bool Removes = false)
+    {
+        /// <summary>Forme texte de la ligne ; null si rien n'est entendu (ligne en cours de saisie).</summary>
+        internal string? Line
+        {
+            get
+            {
+                var heard = Heard.Trim();
+                var written = Written.Trim();
+                if (heard.Length == 0) return null;
+                if (Removes) return heard + " ->";
+                if (written.Length == 0 || written == heard) return heard;
+                return heard + " -> " + written;
+            }
+        }
+    }
+
+    /// <summary>Lit le texte libre : commentaires et lignes vides ignorés, séparateurs <c>-></c>, <c>=></c> ou <c>→</c>.</summary>
+    public static List<Entry> Entries(string? text)
+    {
+        var output = new List<Entry>();
         foreach (var line in (text ?? "").Split('\n', '\r'))
         {
             var entry = line.Trim();
@@ -32,16 +64,19 @@ public sealed partial class Vocabulary
             {
                 var heard = entry[..index].Trim();
                 var written = entry[(index + sep.Length)..].Trim();
-                if (heard.Length > 0) replacements.Add(new(heard, written));
+                if (heard.Length > 0) output.Add(new(heard, written, written.Length == 0));
             }
             else
             {
-                terms.Add(entry);
+                output.Add(new(entry));
             }
         }
-        Terms = terms;
-        Replacements = replacements;
+        return output;
     }
+
+    /// <summary>Inverse de <see cref="Entries"/> : une ligne par entrée, les lignes sans mot entendu sont omises.</summary>
+    public static string Text(IEnumerable<Entry> entries) =>
+        string.Join("\n", entries.Select(e => e.Line).OfType<string>());
 
     public bool IsEmpty => Terms.Count == 0 && Replacements.Count == 0;
 

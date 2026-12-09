@@ -257,40 +257,144 @@ struct AppsPage: View {
 struct VocabularyPage: View {
     @Environment(AppModel.self) private var app
 
-    static let example = "KQL\nSentinel\ncool elle -> KQL\nedr -> EDR"
+    /// Une ligne éditable ; l'identifiant garde le focus quand une ligne au-dessus disparaît.
+    struct Row: Identifiable {
+        let id = UUID()
+        var entry: Vocabulary.Entry
+    }
+
+    /// Lignes en cours d'édition ; nil tant qu'on n'a rien touché (lues alors depuis les réglages).
+    @State private var edited: [Row]?
+
+    private var rows: [Row] {
+        if let edited { return edited }
+        let entries = Vocabulary.entries(from: app.vocabulary)
+        return (entries.isEmpty ? [Vocabulary.Entry(heard: "")] : entries).map { Row(entry: $0) }
+    }
+
+    private func update(_ change: (inout [Row]) -> Void) {
+        var next = rows
+        change(&next)
+        edited = next
+        app.vocabulary = Vocabulary.text(from: next.map(\.entry))
+    }
+
+    private func binding<T>(_ id: UUID, _ key: WritableKeyPath<Vocabulary.Entry, T>) -> Binding<T> {
+        Binding(get: { rows.first { $0.id == id }.map { $0.entry[keyPath: key] } ?? Vocabulary.Entry(heard: "")[keyPath: key] },
+                set: { value in update { rows in
+                    if let i = rows.firstIndex(where: { $0.id == id }) { rows[i].entry[keyPath: key] = value }
+                } })
+    }
 
     var body: some View {
-        @Bindable var app = app
         VStack(alignment: .leading, spacing: 0) {
-            Text(L("Names, acronyms and jargon WisperKit should get right. One per line."))
+            Text(L("Names, acronyms and jargon WisperKit should get right."))
                 .font(.system(size: 12.5)).foregroundStyle(Theme.secondary).padding(.bottom, 16)
             SectionTitle(text: L("Your words"))
-            ZStack(alignment: .topLeading) {
-                if app.vocabulary.isEmpty {
-                    Text(Self.example).foregroundStyle(Theme.secondary.opacity(0.6))
-                        .padding(.horizontal, 5).allowsHitTesting(false)
+            VStack(spacing: 0) {
+                HStack(spacing: 10) {
+                    Text(L("When I hear")).frame(maxWidth: .infinity, alignment: .leading)
+                    Color.clear.frame(width: 12)
+                    Text(L("Write")).frame(maxWidth: .infinity, alignment: .leading)
+                    Color.clear.frame(width: 64)
                 }
-                TextEditor(text: $app.vocabulary)
-                    .scrollContentBackground(.hidden)
-                    .foregroundStyle(Theme.text)
-                    .autocorrectionDisabled()
+                .font(.system(size: 11)).foregroundStyle(Theme.secondary)
+                .padding(.vertical, 10)
+                ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
+                    if index > 0 { Rectangle().fill(Theme.stroke).frame(height: 1) }
+                    rowView(row, isFirst: index == 0)
+                }
+                Rectangle().fill(Theme.stroke).frame(height: 1)
+                HStack {
+                    Button { update { $0.append(Row(entry: Vocabulary.Entry(heard: ""))) } } label: {
+                        Label(L("Add a word"), systemImage: "plus")
+                    }
+                    .buttonStyle(PillButtonStyle())
+                    Spacer()
+                }
+                .padding(.vertical, 10)
             }
-            .font(.system(size: 13, design: .monospaced))
-            .frame(height: 190)
-            .padding(12)
+            .padding(.horizontal, 16)
             .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Theme.stroke, lineWidth: 1))
+            // Fige les identifiants des lignes avant toute saisie (sinon chaque rendu en recrée).
+            .onAppear { if edited == nil { edited = rows } }
             SectionTitle(text: L("How it works")).padding(.top, 18)
             SettingsCard {
-                SettingsRow(title: L("A word"),
-                            description: L("Written with exactly this spelling and capitalization. Whisper models also listen for it.")) {
-                    Text("KQL").font(.system(size: 12, design: .monospaced)).foregroundStyle(Theme.text)
+                SettingsRow(title: L("Keep the spelling"),
+                            description: L("Leave “Write” empty: the word is written with exactly this spelling and capitalization. Whisper models also listen for it.")) {
+                    example("KQL", L("same"))
                 }
-                SettingsRow(title: L("A replacement"),
-                            description: L("What the model writes, an arrow, then what you want. Leave the right side empty to delete a word.")) {
-                    Text("edr -> EDR").font(.system(size: 12, design: .monospaced)).foregroundStyle(Theme.text)
+                SettingsRow(title: L("Fix a word"),
+                            description: L("What the model writes on the left, what you want on the right.")) {
+                    example("cool elle", "KQL")
+                }
+                SettingsRow(title: L("Remove a word"),
+                            description: L("The eraser removes the word from the text.")) {
+                    example("euh", L("removed"))
                 }
             }
         }
+    }
+
+    private func rowView(_ row: Row, isFirst: Bool) -> some View {
+        HStack(spacing: 10) {
+            field(binding(row.id, \.heard), placeholder: isFirst ? "cool elle" : "")
+            Image(systemName: "arrow.right").font(.system(size: 10, weight: .semibold))
+                .foregroundStyle(Theme.secondary).frame(width: 12)
+            if row.entry.removes {
+                Text(L("removed")).font(.system(size: 12)).italic().foregroundStyle(Theme.secondary)
+                    .padding(.horizontal, 9).frame(maxWidth: .infinity, minHeight: 28, alignment: .leading)
+                    .background(RoundedRectangle(cornerRadius: 7).fill(Theme.selection.opacity(0.5)))
+            } else {
+                field(binding(row.id, \.written), placeholder: isFirst && row.entry.heard.isEmpty ? "KQL" : L("same"))
+            }
+            HStack(spacing: 4) {
+                iconButton("eraser", help: L("Remove this word from the text"), active: row.entry.removes) {
+                    update { rows in
+                        if let i = rows.firstIndex(where: { $0.id == row.id }) { rows[i].entry.removes.toggle() }
+                    }
+                }
+                iconButton("xmark", help: L("Remove")) {
+                    update { rows in
+                        rows.removeAll { $0.id == row.id }
+                        if rows.isEmpty { rows.append(Row(entry: Vocabulary.Entry(heard: ""))) }
+                    }
+                }
+            }
+            .frame(width: 64, alignment: .trailing)
+        }
+        .padding(.vertical, 8)
+    }
+
+    private func field(_ text: Binding<String>, placeholder: String) -> some View {
+        TextField("", text: text, prompt: Text(placeholder).foregroundStyle(Theme.secondary.opacity(0.7)))
+            .textFieldStyle(.plain)
+            .font(.system(size: 12.5, design: .monospaced))
+            .foregroundStyle(Theme.text)
+            .autocorrectionDisabled()
+            .padding(.horizontal, 9).frame(maxWidth: .infinity, minHeight: 28)
+            .background(RoundedRectangle(cornerRadius: 7).fill(Theme.selection))
+            .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(Theme.stroke, lineWidth: 1))
+    }
+
+    private func iconButton(_ symbol: String, help: String, active: Bool = false, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol).font(.system(size: 11))
+                .foregroundStyle(active ? Theme.blue : Theme.secondary)
+                .frame(width: 28, height: 28)
+                .background(Circle().fill(active ? Theme.blue.opacity(0.18) : .clear))
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain).help(help)
+    }
+
+    private func example(_ heard: String, _ written: String) -> some View {
+        HStack(spacing: 6) {
+            Text(heard).font(.system(size: 12, design: .monospaced)).foregroundStyle(Theme.text)
+            Image(systemName: "arrow.right").font(.system(size: 9, weight: .semibold)).foregroundStyle(Theme.secondary)
+            Text(written).font(.system(size: 12, design: .monospaced)).foregroundStyle(Theme.secondary)
+        }
+        .fixedSize()
     }
 }
 

@@ -1,6 +1,6 @@
 import Foundation
 
-/// Vocabulaire personnel, saisi en texte libre (une entrée par ligne) :
+/// Vocabulaire personnel, stocké en texte (une entrée par ligne ; l'écran Réglages l'édite en liste via `Entry`) :
 ///   `KQL`                 → mot à reconnaître ; sa casse est rétablie dans le texte dicté
 ///   `cool elle -> KQL`    → remplacement (`->`, `=>` ou `→`), insensible à la casse, mot entier
 ///   `# commentaire`       → ignoré
@@ -20,18 +20,61 @@ public struct Vocabulary: Equatable, Sendable {
     static let separators = ["->", "=>", "→"]
 
     public init(_ text: String = "") {
+        for entry in Self.entries(from: text) {
+            if entry.removes || !entry.written.isEmpty {
+                replacements.append(Replacement(heard: entry.heard, written: entry.removes ? "" : entry.written))
+            } else {
+                terms.append(entry.heard)
+            }
+        }
+    }
+
+    /// Une ligne du vocabulaire telle que l'affiche l'écran Réglages :
+    /// « quand j'entends `heard` → écrire `written` » ; `written` vide = garder `heard` tel quel ;
+    /// `removes` = retirer `heard` du texte.
+    public struct Entry: Equatable, Sendable {
+        public var heard: String
+        public var written: String
+        public var removes: Bool
+
+        public init(heard: String, written: String = "", removes: Bool = false) {
+            self.heard = heard
+            self.written = written
+            self.removes = removes
+        }
+
+        /// Forme texte de la ligne ; nil si rien n'est entendu (ligne en cours de saisie).
+        var line: String? {
+            let heard = heard.trimmingCharacters(in: .whitespaces)
+            let written = written.trimmingCharacters(in: .whitespaces)
+            guard !heard.isEmpty else { return nil }
+            if removes { return heard + " ->" }
+            if written.isEmpty || written == heard { return heard }
+            return heard + " -> " + written
+        }
+    }
+
+    /// Lit le texte libre : commentaires et lignes vides ignorés, séparateurs `->`, `=>` ou `→`.
+    public static func entries(from text: String) -> [Entry] {
+        var out: [Entry] = []
         for line in text.split(whereSeparator: \.isNewline) {
             let entry = line.trimmingCharacters(in: .whitespaces)
             guard !entry.isEmpty, !entry.hasPrefix("#") else { continue }
-            if let sep = Self.separators.compactMap({ entry.range(of: $0) }).min(by: { $0.lowerBound < $1.lowerBound }) {
+            if let sep = separators.compactMap({ entry.range(of: $0) }).min(by: { $0.lowerBound < $1.lowerBound }) {
                 let heard = entry[..<sep.lowerBound].trimmingCharacters(in: .whitespaces)
                 let written = entry[sep.upperBound...].trimmingCharacters(in: .whitespaces)
                 guard !heard.isEmpty else { continue }
-                replacements.append(Replacement(heard: heard, written: written))
+                out.append(Entry(heard: heard, written: written, removes: written.isEmpty))
             } else {
-                terms.append(entry)
+                out.append(Entry(heard: entry))
             }
         }
+        return out
+    }
+
+    /// Inverse de `entries(from:)` : une ligne par entrée, les lignes sans mot entendu sont omises.
+    public static func text(from entries: [Entry]) -> String {
+        entries.compactMap(\.line).joined(separator: "\n")
     }
 
     public var isEmpty: Bool { terms.isEmpty && replacements.isEmpty }

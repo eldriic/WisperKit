@@ -54,6 +54,13 @@ public class ParityTests
         return data;
     }
 
+    public static TheoryData<string> EntriesCases()
+    {
+        var data = new TheoryData<string>();
+        foreach (var c in Cases("vocabularyEntries")) data.Add(c.GetProperty("text").GetString()!);
+        return data;
+    }
+
     public static TheoryData<string> TrimCases()
     {
         var data = new TheoryData<string>();
@@ -78,6 +85,24 @@ public class ParityTests
     [Theory, MemberData(nameof(EchoCases))]
     public void PromptEchoMatches(string vocabulary, string input, bool isEcho) =>
         Assert.Equal(isEcho, new Vocabulary(vocabulary).IsPromptEcho(input));
+
+    [Theory, MemberData(nameof(EntriesCases))]
+    public void VocabularyEntriesMatch(string text)
+    {
+        var c = Cases("vocabularyEntries").First(e => e.GetProperty("text").GetString() == text);
+        var expected = c.GetProperty("entries").EnumerateArray()
+            .Select(e => new Vocabulary.Entry(e.GetProperty("heard").GetString()!, e.GetProperty("written").GetString()!,
+                                              e.GetProperty("removes").GetBoolean()));
+        var entries = Vocabulary.Entries(text);
+        Assert.Equal(expected, entries);
+        var normalized = c.GetProperty("normalized").GetString()!;
+        Assert.Equal(normalized, Vocabulary.Text(entries));
+        // Le texte normalisé produit le même comportement que l'original.
+        Vocabulary before = new(text), after = new(normalized);
+        Assert.Equal(before.Prompt, after.Prompt);
+        const string sample = "le edr et siem sur Sentinel, euh KQL";
+        Assert.Equal(before.Apply(sample), after.Apply(sample));
+    }
 
     /// <summary>Même génération que ParityTests.swift : amplitude · sin(i · 0,2), i repartant de 0 à chaque segment.</summary>
     [Theory, MemberData(nameof(TrimCases))]

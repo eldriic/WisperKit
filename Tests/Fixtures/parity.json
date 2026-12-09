@@ -63,6 +63,15 @@
     { "vocabulary": "", "input": "", "isEcho": false }
   ],
 
+  "_vocabularyEntriesComment": "Settings list <-> stored text. entries = rows shown (heard, written, removes); text = what the list saves back.",
+  "vocabularyEntries": [
+    { "text": "KQL", "entries": [{ "heard": "KQL", "written": "", "removes": false }], "normalized": "KQL" },
+    { "text": "cool elle -> KQL", "entries": [{ "heard": "cool elle", "written": "KQL", "removes": false }], "normalized": "cool elle -> KQL" },
+    { "text": "euh ->", "entries": [{ "heard": "euh", "written": "", "removes": true }], "normalized": "euh ->" },
+    { "text": "# note\n\n  edr  =>  EDR \nsiem → SIEM", "entries": [{ "heard": "edr", "written": "EDR", "removes": false }, { "heard": "siem", "written": "SIEM", "removes": false }], "normalized": "edr -> EDR\nsiem -> SIEM" },
+    { "text": "-> orphan\nSentinel -> Sentinel", "entries": [{ "heard": "Sentinel", "written": "Sentinel", "removes": false }], "normalized": "Sentinel" }
+  ],
+
   "_speechTrimmerComment": "Signal = concatenated segments; segment sample i (restarting at 0) = amplitude * sin(i * 0.2) in 32-bit float, 16 kHz. Expected: \"silent\", or the kept range [start, end) of the whole signal.",
   "speechTrimmer": [
     { "name": "empty", "segments": [], "expected": "silent" },

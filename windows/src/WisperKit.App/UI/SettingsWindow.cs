@@ -223,63 +223,209 @@ internal sealed class SettingsWindow : Window
 
     // ---- Vocabulaire ----
 
+    /// <summary>Lignes en cours d'édition (gardées entre deux reconstructions de la page, lignes vides comprises).</summary>
+    private List<WisperKit.Core.Vocabulary.Entry>? _vocabulary;
+    private static readonly FontFamily Mono = new("Cascadia Mono, Consolas");
+
     private void Vocabulary(StackPanel body)
     {
-        body.Children.Add(WithMargin(Theme.Label(L("Names, acronyms and jargon WisperKit should get right. One per line."), 12.5, Theme.Secondary),
+        if (_vocabulary is null)
+        {
+            _vocabulary = WisperKit.Core.Vocabulary.Entries(_app.Settings.Vocabulary);
+            if (_vocabulary.Count == 0) _vocabulary.Add(new(""));
+        }
+        body.Children.Add(WithMargin(Theme.Label(L("Names, acronyms and jargon WisperKit should get right."), 12.5, Theme.Secondary),
                                      new Thickness(0, 0, 0, 16)));
         body.Children.Add(Theme.SectionTitle(L("Your words")));
-        var editor = new TextBox
+
+        var list = new StackPanel();
+        void Save() => _app.SetVocabulary(WisperKit.Core.Vocabulary.Text(_vocabulary));
+        void Fill()
         {
-            Text = _app.Settings.Vocabulary,
-            AcceptsReturn = true,
-            TextWrapping = TextWrapping.NoWrap,
-            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-            HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
-            Height = 190,
-            FontFamily = new FontFamily("Cascadia Mono, Consolas"),
-            FontSize = 13,
-            Foreground = Theme.Text,
-            Background = Brushes.Transparent,
-            CaretBrush = Theme.Text,
-            BorderThickness = new Thickness(0),
-            SpellCheck = { IsEnabled = false },
-        };
-        var placeholder = Theme.Label("KQL\nSentinel\ncool elle -> KQL\nedr -> EDR", 13, Theme.Secondary);
-        placeholder.FontFamily = editor.FontFamily;
-        placeholder.Opacity = 0.6;
-        placeholder.IsHitTestVisible = false;
-        placeholder.Margin = new Thickness(2, 1, 0, 0);
-        placeholder.Visibility = editor.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
-        editor.TextChanged += (_, _) =>
-        {
-            placeholder.Visibility = editor.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
-            _app.SetVocabulary(editor.Text);
-        };
-        var layered = new Grid();
-        layered.Children.Add(placeholder);
-        layered.Children.Add(editor);
+            list.Children.Clear();
+            list.Children.Add(VocabularyRow(Theme.Label(L("When I hear"), 11, Theme.Secondary),
+                                            Theme.Label(L("Write"), 11, Theme.Secondary), new StackPanel(), arrow: false, 10));
+            for (var i = 0; i < _vocabulary.Count; i++)
+            {
+                var index = i;
+                var entry = _vocabulary[i];
+                var isFirst = i == 0;
+                var heard = VocabularyField(entry.Heard, isFirst ? "cool elle" : "", text =>
+                {
+                    _vocabulary[index] = _vocabulary[index] with { Heard = text };
+                    Save();
+                });
+                UIElement written = entry.Removes
+                    ? VocabularyRemoved()
+                    : VocabularyField(entry.Written, isFirst && entry.Heard.Length == 0 ? "KQL" : L("same"), text =>
+                    {
+                        _vocabulary[index] = _vocabulary[index] with { Written = text };
+                        Save();
+                    });
+                var actions = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
+                actions.Children.Add(IconButton("\uE75C", L("Remove this word from the text"), entry.Removes, () =>
+                {
+                    _vocabulary[index] = _vocabulary[index] with { Removes = !_vocabulary[index].Removes };
+                    Save();
+                    Fill();
+                }));
+                actions.Children.Add(IconButton("\uE711", L("Remove"), false, () =>
+                {
+                    _vocabulary.RemoveAt(index);
+                    if (_vocabulary.Count == 0) _vocabulary.Add(new(""));
+                    Save();
+                    Fill();
+                }));
+                list.Children.Add(new System.Windows.Shapes.Rectangle { Height = 1, Fill = Theme.Stroke });
+                list.Children.Add(VocabularyRow(heard, written, actions, arrow: true, 8));
+            }
+            list.Children.Add(new System.Windows.Shapes.Rectangle { Height = 1, Fill = Theme.Stroke });
+            var add = Theme.PillButton(L("Add a word"), () =>
+            {
+                _vocabulary.Add(new(""));
+                Fill();
+            }, glyph: "\uE710");
+            add.HorizontalAlignment = HorizontalAlignment.Left;
+            add.Margin = new Thickness(0, 10, 0, 10);
+            list.Children.Add(add);
+        }
+        Fill();
         body.Children.Add(new Border
         {
             BorderBrush = Theme.Stroke,
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(14),
-            Padding = new Thickness(12),
-            Child = layered,
+            Padding = new Thickness(16, 0, 16, 0),
+            Child = list,
             Margin = new Thickness(0, 0, 0, 18),
         });
 
         body.Children.Add(Theme.SectionTitle(L("How it works")));
-        TextBlock Example(string text)
-        {
-            var label = Theme.Label(text, 12);
-            label.FontFamily = editor.FontFamily;
-            return label;
-        }
         body.Children.Add(Theme.Card(
-            Theme.Row(L("A word"), L("Written with exactly this spelling and capitalization. Whisper models also listen for it."),
-                Example("KQL")),
-            Theme.Row(L("A replacement"), L("What the model writes, an arrow, then what you want. Leave the right side empty to delete a word."),
-                Example("edr -> EDR"))));
+            Theme.Row(L("Keep the spelling"),
+                L("Leave “Write” empty: the word is written with exactly this spelling and capitalization. Whisper models also listen for it."),
+                VocabularyExample("KQL", L("same"))),
+            Theme.Row(L("Fix a word"), L("What the model writes on the left, what you want on the right."),
+                VocabularyExample("cool elle", "KQL")),
+            Theme.Row(L("Remove a word"), L("The eraser removes the word from the text."),
+                VocabularyExample("euh", L("removed")))));
+    }
+
+    /// <summary>Ligne « entendu → écrit | actions » sur une grille commune à l'en-tête.</summary>
+    private static Grid VocabularyRow(UIElement heard, UIElement written, UIElement actions, bool arrow, double padding)
+    {
+        var grid = new Grid { Margin = new Thickness(0, padding, 0, padding) };
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(32) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(72) });
+        grid.Children.Add(heard);
+        if (arrow)
+        {
+            var icon = Theme.Icon("\uE72A", 10, Theme.Secondary);
+            icon.HorizontalAlignment = HorizontalAlignment.Center;
+            Grid.SetColumn(icon, 1);
+            grid.Children.Add(icon);
+        }
+        Grid.SetColumn(written, 2);
+        grid.Children.Add(written);
+        Grid.SetColumn(actions, 3);
+        grid.Children.Add(actions);
+        return grid;
+    }
+
+    private static Grid VocabularyField(string text, string placeholder, Action<string> onChange)
+    {
+        var box = new TextBox
+        {
+            Text = text,
+            FontFamily = Mono,
+            FontSize = 12.5,
+            Foreground = Theme.Text,
+            Background = Brushes.Transparent,
+            CaretBrush = Theme.Text,
+            BorderThickness = new Thickness(0),
+            VerticalContentAlignment = VerticalAlignment.Center,
+            SpellCheck = { IsEnabled = false },
+        };
+        var hint = Theme.Label(placeholder, 12.5, Theme.Secondary);
+        hint.FontFamily = Mono;
+        hint.Opacity = 0.7;
+        hint.IsHitTestVisible = false;
+        hint.VerticalAlignment = VerticalAlignment.Center;
+        hint.Margin = new Thickness(2, 0, 0, 0);
+        hint.Visibility = text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
+        box.TextChanged += (_, _) =>
+        {
+            hint.Visibility = box.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
+            onChange(box.Text);
+        };
+        var layered = new Grid();
+        layered.Children.Add(hint);
+        layered.Children.Add(box);
+        return new Grid
+        {
+            Children =
+            {
+                new Border
+                {
+                    Background = Theme.Selection,
+                    BorderBrush = Theme.Stroke,
+                    BorderThickness = new Thickness(1),
+                    CornerRadius = new CornerRadius(7),
+                    Padding = new Thickness(7, 0, 7, 0),
+                    MinHeight = 28,
+                    Child = layered,
+                },
+            },
+        };
+    }
+
+    private static Border VocabularyRemoved()
+    {
+        var label = Theme.Label(L("removed"), 12, Theme.Secondary);
+        label.FontStyle = FontStyles.Italic;
+        label.VerticalAlignment = VerticalAlignment.Center;
+        return new Border { MinHeight = 28, Padding = new Thickness(9, 0, 9, 0), CornerRadius = new CornerRadius(7), Child = label };
+    }
+
+    private static Button IconButton(string glyph, string tooltip, bool active, Action onClick)
+    {
+        var button = new Button
+        {
+            Content = Theme.Icon(glyph, 11, active ? Theme.Blue : Theme.Secondary),
+            ToolTip = tooltip,
+            Cursor = Cursors.Hand,
+            Width = 28,
+            Height = 28,
+            Margin = new Thickness(4, 0, 0, 0),
+        };
+        var circle = new FrameworkElementFactory(typeof(Border));
+        circle.SetValue(Border.CornerRadiusProperty, new CornerRadius(14));
+        circle.SetValue(Border.BackgroundProperty,
+            active ? new SolidColorBrush(Color.FromArgb(0x2E, Theme.BlueColor.R, Theme.BlueColor.G, Theme.BlueColor.B)) : Brushes.Transparent);
+        var presenter = new FrameworkElementFactory(typeof(ContentPresenter));
+        presenter.SetValue(FrameworkElement.HorizontalAlignmentProperty, HorizontalAlignment.Center);
+        presenter.SetValue(FrameworkElement.VerticalAlignmentProperty, VerticalAlignment.Center);
+        circle.AppendChild(presenter);
+        button.Template = new ControlTemplate(typeof(Button)) { VisualTree = circle };
+        button.Click += (_, _) => onClick();
+        return button;
+    }
+
+    private static StackPanel VocabularyExample(string heard, string written)
+    {
+        var panel = new StackPanel { Orientation = Orientation.Horizontal };
+        var left = Theme.Label(heard, 12);
+        left.FontFamily = Mono;
+        var arrow = Theme.Icon("\uE72A", 9, Theme.Secondary);
+        arrow.Margin = new Thickness(6, 1, 6, 0);
+        var right = Theme.Label(written, 12, Theme.Secondary);
+        right.FontFamily = Mono;
+        panel.Children.Add(left);
+        panel.Children.Add(arrow);
+        panel.Children.Add(right);
+        return panel;
     }
 
     // ---- Modèle ----
