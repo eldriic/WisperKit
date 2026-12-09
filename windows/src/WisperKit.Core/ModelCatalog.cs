@@ -57,8 +57,8 @@ public sealed record WhisperModel(string Id, string Title, string Detail, string
         ],
     };
 
-    public static IReadOnlyList<WhisperModel> All { get; } = [Turbo, Parakeet, Large, Small, BaseModel];
-    public static WhisperModel Default => Turbo;
+    public static IReadOnlyList<WhisperModel> All { get; } = [Parakeet, Turbo, Large, Small, BaseModel];
+    public static WhisperModel Default => Parakeet;
 
     public static WhisperModel Named(string? id) => All.FirstOrDefault(m => m.Id == id) ?? Default;
 }

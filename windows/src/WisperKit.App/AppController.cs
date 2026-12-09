@@ -24,6 +24,9 @@ internal sealed class AppController : IDisposable
     public DictationController Dictation { get; }
     public ModelStore Store { get; } = ModelStore.Default;
     public bool IsFirstLaunch { get; }
+    /// <summary>Nombre de dictées livrées et résultat de la dernière (étape d'essai de l'accueil).</summary>
+    public int Deliveries { get; private set; }
+    public DeliveryResult? LastDelivery { get; private set; }
     /// <summary>Le GPU a planté lors du lancement précédent : le processeur a pris le relais.</summary>
     public bool GpuCrashed { get; }
 
@@ -66,10 +69,12 @@ internal sealed class AppController : IDisposable
             _hotkey.Pressed += () => _ui.BeginInvoke(OnShortcutDown);
             _hotkey.Released += () => _ui.BeginInvoke(OnShortcutUp);
             _hotkey.EscapePressed += () => _ui.BeginInvoke(Dictation.Cancel);
-            if (IsFirstLaunch) { Settings.Onboarded = true; Save(); }
+            // `Onboarded` n'est posé qu'à la fin de l'accueil (FinishOnboarding) : quitter en cours de route le rouvre.
+            // Premier lancement sans modèle : le téléchargement attend le choix fait à l'accueil.
             // Après app.Run() : les suites des await reviennent ainsi sur le thread de l'interface
             // (avant Run il n'y a pas encore de SynchronizationContext).
-            _ui.BeginInvoke(() => _ = LoadActiveModelAsync());
+            if (!(IsFirstLaunch && !Store.IsInstalled(ActiveModel)))
+                _ui.BeginInvoke(() => _ = LoadActiveModelAsync());
             // Première vérification une minute après le lancement, puis contrôle toutes les heures
             // (une requête au plus par 24 h).
             _updateTimer = new DispatcherTimer(TimeSpan.FromHours(1), DispatcherPriority.Background,
@@ -179,6 +184,8 @@ internal sealed class AppController : IDisposable
                 Sounds.Stop();
                 break;
             case DictationController.Event.Delivered d:
+                LastDelivery = d.Result;
+                Deliveries++;
                 if (d.Result == DeliveryResult.ClipboardOnly && Settings.AutoInsert) _hud.Flash(L("Copied · Ctrl+V to paste"));
                 else _hud.HideHud();
                 Sounds.Delivered();
@@ -234,6 +241,22 @@ internal sealed class AppController : IDisposable
         if (model.Id == Settings.ModelId || Dictation.State is DictationController.DictationState.Recording or DictationController.DictationState.Transcribing) return;
         Update(s => s.ModelId = model.Id);
         _ = LoadActiveModelAsync();
+    }
+
+    /// <summary>Choix fait à l'accueil : active le modèle et lance son téléchargement s'il n'est pas prêt.</summary>
+    public void ChooseModel(WhisperModel model)
+    {
+        if (model.Id != Settings.ModelId) Use(model);
+        else if (ModelStatus is ModelStatus.Missing or ModelStatus.Failed) _ = LoadActiveModelAsync();
+    }
+
+    /// <summary>Fin (ou fermeture) de l'accueil.</summary>
+    public void FinishOnboarding()
+    {
+        if (_hotkey is null) return; // mode captures
+        if (!Settings.Onboarded) { Settings.Onboarded = true; Save(); }
+        // Accueil fermé avant le choix du modèle : on télécharge celui par défaut.
+        if (ModelStatus == ModelStatus.Missing) _ = LoadActiveModelAsync();
     }
 
     public async void Download(WhisperModel model)

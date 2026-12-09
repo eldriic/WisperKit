@@ -20,6 +20,10 @@ enum Snapshots {
             render(SettingsView(initialPage: page).environment(app), size: CGSize(width: 760, height: 540),
                    to: dir.appending(path: "settings-\(page.rawValue).png"))
         }
+        for step in OnboardingStep.allCases {
+            render(OnboardingView(initialStep: step).environment(app), size: OnboardingView.size,
+                   to: dir.appending(path: "onboarding-\(step.rawValue + 1).png"))
+        }
         // Page Général entière (la section Mises à jour est sous la ligne de flottaison).
         render(GeneralPage().environment(app).padding(28).background(Theme.background), size: CGSize(width: 570, height: 830),
                to: dir.appending(path: "settings-general-full.png"))

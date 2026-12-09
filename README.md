@@ -30,10 +30,10 @@ No account, no subscription, no audio ever leaves your computer.
 ## Features
 
 - **Dictate anywhere** — a global shortcut works in every app; the text is pasted at the cursor, and your clipboard is restored afterwards.
-- **Fast and accurate** — `large-v3-turbo` runs on Apple Silicon and transcribes a few seconds of speech in about 1–3 s, with the model kept warm in memory.
+- **Fast and accurate** — `Parakeet` runs on the Neural Engine and transcribes a few seconds of speech in about 1–3 s, with the model kept warm in memory.
 - **Toggle or push-to-talk** — press once to start and once to stop, or hold the shortcut while you speak. <kbd>Esc</kbd> cancels.
 - **Live indicator** — a small floating pill with waves that follow your voice, a timer while listening and a distinct state while transcribing.
-- **Multiple models** — switch between `large-v3-turbo`, `large-v3`, `small`, `base` and NVIDIA's `Parakeet` (faster, 25 European languages, no translation) from the settings, downloads included.
+- **Multiple models** — switch between NVIDIA's `Parakeet` (default: fastest, 25 European languages, no translation) and Whisper's `large-v3-turbo`, `large-v3`, `small` and `base` (any language, translation to English) from the settings, downloads included.
 - **Speak any language, get English text** — turn on **Translate to English** and WisperKit writes your words in English, whatever language you speak (French, Spanish, German… all the [languages Whisper understands](https://github.com/openai/whisper#available-models-and-languages)). Leave it off and the text stays in the language you spoke, detected automatically.
 - **Clipboard-free mode** — optionally types the text key by key so your clipboard is never touched (pasted text is also flagged so clipboard managers skip it).
 - **English and French interface** — switch instantly in the settings.
@@ -48,7 +48,7 @@ No account, no subscription, no audio ever leaves your computer.
 
 ## Install
 
-Requirements: **macOS 15 Sequoia or later** on **Apple Silicon** (M1 or newer), ~2 GB of free disk space for the default model.
+Requirements: **macOS 15 Sequoia or later** on **Apple Silicon** (M1 or newer), ~1 GB of free disk space for the default model.
 
 ### Homebrew (recommended)
 
@@ -79,7 +79,7 @@ A welcome window walks you through setup:
 
 1. **Microphone** — allow it when macOS asks.
 2. **Accessibility** — needed to type the text into other apps. Click **Open Settings** and enable WisperKit. Without it, WisperKit still works but only copies the text to your clipboard.
-3. **Model** — `large-v3-turbo` (~1.6 GB) downloads once from Hugging Face; progress is shown in the menu.
+3. **Model** — `Parakeet` (~630 MB) downloads once from Hugging Face; progress is shown in the menu.
 4. Put your cursor anywhere, press <kbd>⌃</kbd> <kbd>⌥</kbd> <kbd>D</kbd>, speak, press it again. Done.
 
 <p align="center"><img src="docs/images/settings-permissions.png" width="560" alt="Welcome and permissions"></p>
@@ -93,7 +93,7 @@ Requirements: **Windows 10 (1809) or 11**, x64 or ARM64, ~1 GB of free disk spac
 1. Download [`WisperKit-Setup-x64.exe`](https://github.com/eldriic/WisperKit/releases/latest/download/WisperKit-Setup-x64.exe) (or [`WisperKit-Setup-arm64.exe`](https://github.com/eldriic/WisperKit/releases/latest/download/WisperKit-Setup-arm64.exe) on a Snapdragon PC).
 2. The installer isn't signed yet: Edge and Chrome may hold it as *not commonly downloaded*. Open the downloads list (<kbd>Ctrl</kbd> <kbd>J</kbd>) and choose **Keep**.
 3. Run it. If **SmartScreen** warns you, click **More info → Run anyway**. It installs for you only by default (no administrator rights); choose **Install for all users** in the first dialog to put it in Program Files instead.
-4. A welcome window opens: the model (`large-v3-turbo`, ~550 MB) downloads once, then press <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>D</kbd> anywhere.
+4. A welcome window opens: the model (`Parakeet`, ~670 MB) downloads once, then press <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>D</kbd> anywhere.
 
 <p align="center"><img src="docs/images/windows-settings-general.png" width="560" alt="WisperKit for Windows: welcome guide and settings"></p>
 
@@ -116,8 +116,8 @@ Settings cover the interface language (English or French), auto-insert, clipboar
 
 | Model | macOS | Windows | Best for |
 | --- | --: | --: | --- |
-| `large-v3-turbo` *(default)* | 1.6 GB | 550 MB | Best accuracy / speed trade-off |
-| `Parakeet` | 630 MB | 670 MB | Fastest; 25 European languages, no translation |
+| `Parakeet` *(default)* | 630 MB | 670 MB | Fastest; 25 European languages, no translation |
+| `large-v3-turbo` | 1.6 GB | 550 MB | Other languages, translation to English |
 | `large-v3` | 3 GB | 1.1 GB | Maximum accuracy, slower |
 | `small` | 480 MB | 470 MB | Older or low-memory computers |
 | `base` | 140 MB | 140 MB | Quick tests |
@@ -173,7 +173,7 @@ Force the language in **Settings → General → Dictation language** instead of
 <details>
 <summary><b>The translation to English isn't perfect</b></summary>
 
-`large-v3` gives the best translations. The default `large-v3-turbo` wasn't trained on Whisper's translation task, so WisperKit makes it write directly in English instead — it works well for everyday sentences but can be less faithful on long or technical dictations.
+`large-v3` gives the best translations. `Parakeet`, the default, can't translate: pick a Whisper model. `large-v3-turbo` wasn't trained on Whisper's translation task, so WisperKit makes it write directly in English instead — it works well for everyday sentences but can be less faithful on long or technical dictations.
 
 </details>
 
@@ -277,7 +277,7 @@ WisperKit was **vibe-coded**: designed and built through conversation with an AI
 
 Site : [wisperkit.eldriic.com](https://wisperkit.eldriic.com).
 
-**Installation** : `brew tap eldriic/tap && brew trust eldriic/tap && brew install --cask wisperkit`, ou télécharge le DMG de la [dernière version](https://github.com/eldriic/WisperKit/releases/latest), glisse l'app dans Applications, puis au premier lancement va dans **Réglages Système → Confidentialité et sécurité → Ouvrir quand même**. Une fenêtre d'accueil te guide ensuite : micro, Accessibilité (pour écrire au curseur), téléchargement du modèle (~1,6 Go, une seule fois). L'interface est en anglais par défaut : passe-la en français dans **Settings → General → Interface language**.
+**Installation** : `brew tap eldriic/tap && brew trust eldriic/tap && brew install --cask wisperkit`, ou télécharge le DMG de la [dernière version](https://github.com/eldriic/WisperKit/releases/latest), glisse l'app dans Applications, puis au premier lancement va dans **Réglages Système → Confidentialité et sécurité → Ouvrir quand même**. Une fenêtre d'accueil te guide ensuite : micro, Accessibilité (pour écrire au curseur), téléchargement du modèle (Parakeet, ~630 Mo, une seule fois). L'interface est en anglais par défaut : passe-la en français dans **Settings → General → Interface language**.
 
 **Mises à jour** : WisperKit vérifie une fois par jour s'il existe une nouvelle version (requête vers GitHub, rien d'autre n'est envoyé ; désactivable dans **Réglages → Général → Mises à jour** sur Mac, **Réglages → À propos** sur Windows) et propose de l'installer depuis son menu. La mise à jour est signée et vérifiée avant installation.
 

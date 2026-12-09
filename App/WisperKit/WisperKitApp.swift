@@ -3,6 +3,7 @@ import SwiftUI
 @main
 struct WisperKitApp: App {
     static let settingsWindowID = "settings"
+    static let onboardingWindowID = "onboarding"
 
     @State private var app: AppModel
 
@@ -25,12 +26,23 @@ struct WisperKitApp: App {
         .menuBarExtraStyle(.window)
 
         Window("WisperKit Settings", id: Self.settingsWindowID) {
-            SettingsView(initialPage: app.isFirstLaunch ? .permissions : .general)
+            SettingsView()
                 .environment(app)
                 .onAppear { NSApp.activate() }
         }
-        // Au premier lancement, la fenêtre s'ouvre seule pour guider l'installation.
+        .defaultLaunchBehavior(.suppressed)
+        .windowStyle(.hiddenTitleBar)
+        .windowResizability(.contentSize)
+        .defaultPosition(.center)
+
+        Window("Welcome to WisperKit", id: Self.onboardingWindowID) {
+            OnboardingView(model: app.activeModel)
+                .environment(app)
+                .onAppear { NSApp.activate() }
+        }
+        // Au premier lancement, l'accueil s'ouvre seul pour guider l'installation.
         .defaultLaunchBehavior(app.isFirstLaunch ? .presented : .suppressed)
+        .restorationBehavior(.disabled)
         .windowStyle(.hiddenTitleBar)
         .windowResizability(.contentSize)
         .defaultPosition(.center)

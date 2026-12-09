@@ -48,8 +48,11 @@ final class AppModel {
     @ObservationIgnored private var askedAccessibility = false
     /// Le dernier collage auto a échoué faute d'autorisation Accessibilité.
     private(set) var pasteBlocked = false
-    /// Premier lancement : la fenêtre s'ouvre sur l'accueil et les autorisations.
+    /// Premier lancement : la fenêtre d'accueil s'ouvre seule.
     let isFirstLaunch: Bool
+    /// Nombre de dictées livrées et résultat de la dernière (étape d'essai de l'accueil).
+    private(set) var deliveries = 0
+    private(set) var lastDelivery: DeliveryResult?
 
     private(set) var modelState: ModelState = .missing
     /// Téléchargements en cours depuis la page Modèle (hors modèle actif).
@@ -100,6 +103,11 @@ final class AppModel {
     var activeModel: WhisperModel { WhisperModel.named(modelID) }
 
     init() {
+        // Jusqu'à 0.3, large-v3-turbo était le modèle par défaut et n'était jamais enregistré :
+        // on le fige pour qui l'a déjà téléchargé, au lieu de lui imposer Parakeet (630 MB).
+        if defaults.object(forKey: "modelID") == nil, ModelStore.isInstalled(.turbo) {
+            defaults.set(WhisperModel.turbo.id, forKey: "modelID")
+        }
         defaults.register(defaults: [
             "modelID": WhisperModel.default.id, "language": "auto", "autoPaste": true,
             "restoreClipboard": true, "sounds": true, "mode": TriggerMode.toggle.rawValue, "escapeCancels": true,
@@ -115,11 +123,8 @@ final class AppModel {
         mode = TriggerMode(rawValue: defaults.string(forKey: "mode") ?? "") ?? .toggle
         escapeCancels = defaults.bool(forKey: "escapeCancels")
         let args = CommandLine.arguments
+        // `onboarded` n'est posé qu'à la fin de l'accueil (`finishOnboarding`) : quitter en cours de route le rouvre.
         isFirstLaunch = !defaults.bool(forKey: "onboarded") || args.contains("--first-launch")
-        // Les modes Debug (captures, autotest) partagent les réglages : ils ne consomment pas l'accueil.
-        if !args.contains("--snapshots") && !args.contains("--selftest") && !args.contains("--icon") {
-            defaults.set(true, forKey: "onboarded")
-        }
         showHUD = defaults.bool(forKey: "showHUD")
         translateToEnglish = defaults.bool(forKey: "translateToEnglish")
 
@@ -136,7 +141,9 @@ final class AppModel {
         refreshInstalled()
         setUpShortcuts()
         let renderOnly = CommandLine.arguments.contains("--snapshots") || CommandLine.arguments.contains("--icon")
-        if !renderOnly { Task { await loadActiveModel() } }
+        // Premier lancement sans modèle : le téléchargement attend le choix fait à l'accueil.
+        let waitForChoice = isFirstLaunch && !ModelStore.isInstalled(activeModel)
+        if !renderOnly && !waitForChoice { Task { await loadActiveModel() } }
         let bundle = Bundle.main.bundlePath
         DiagnosticLog.write("démarrage \(bundle) envoiTouches=\(TextInserter.canPostEvents) axTrusted=\(AXIsProcessTrusted())")
     }
@@ -182,6 +189,8 @@ final class AppModel {
         case .delivered(let result):
             let blocked = autoPaste && (result == .clipboardOnly || result == .notInserted)
             pasteBlocked = blocked
+            lastDelivery = result
+            deliveries += 1
             switch result {
             case .pasted, .typed: hud.hide()
             case .clipboardOnly: autoPaste ? hud.flash(L("Copied · ⌘V to paste")) : hud.hide()
@@ -267,6 +276,26 @@ final class AppModel {
         try? ModelStore.remove(model)
         refreshInstalled()
     }
+
+    /// Choix fait à l'accueil : active le modèle et lance son téléchargement s'il n'est pas prêt.
+    func chooseModel(_ model: WhisperModel) {
+        if model.id != modelID {
+            use(model)
+        } else if modelState == .missing || isModelFailed {
+            Task { await loadActiveModel() }
+        }
+    }
+
+    /// Fin (ou fermeture) de l'accueil. Les modes Debug partagent les réglages : ils ne le consomment pas.
+    func finishOnboarding() {
+        let args = CommandLine.arguments
+        guard !args.contains("--snapshots"), !args.contains("--selftest") else { return }
+        defaults.set(true, forKey: "onboarded")
+        // Accueil fermé avant le choix du modèle : on télécharge celui par défaut.
+        if modelState == .missing { Task { await loadActiveModel() } }
+    }
+
+    private var isModelFailed: Bool { if case .failed = modelState { true } else { false } }
 
     private var isFailed: Bool { if case .failed = dictation.state { true } else { false } }
 

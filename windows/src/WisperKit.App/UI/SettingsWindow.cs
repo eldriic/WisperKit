@@ -22,6 +22,8 @@ internal sealed class SettingsWindow : Window
     private bool _recording;
     /// <summary>Ouvre la fenêtre de mise à jour (fournie par Program).</summary>
     public Action<AvailableUpdate>? OpenUpdate { get; set; }
+    /// <summary>Ouvre la fenêtre d'accueil (fournie par Program).</summary>
+    public Action? OpenOnboarding { get; set; }
 
     public SettingsWindow(AppController app, SettingsPage page = SettingsPage.General)
     {
@@ -125,8 +127,6 @@ internal sealed class SettingsWindow : Window
     private void General(StackPanel body)
     {
         var s = _app.Settings;
-        if (_app.IsFirstLaunch) body.Children.Add(Welcome());
-
         body.Children.Add(Theme.SectionTitle("WisperKit"));
         body.Children.Add(Theme.Card(
             Theme.Row(L("Interface language"), L("Language of WisperKit's menus and settings."),
@@ -159,60 +159,6 @@ internal sealed class SettingsWindow : Window
         body.Children.Add(Theme.Card(
             Theme.Row(L("Start with Windows"), L("WisperKit opens when you sign in."),
                 new Switch(_app.StartWithWindows, v => _app.StartWithWindows = v))));
-    }
-
-    private Border Welcome()
-    {
-        var stack = new StackPanel();
-        stack.Children.Add(Theme.Label(L("Welcome to WisperKit"), 15, weight: FontWeights.SemiBold));
-        stack.Children.Add(WithMargin(Theme.Label(L("A few steps and you can dictate anywhere. Everything stays on your PC."), 12, Theme.Secondary),
-                                  new Thickness(0, 4, 0, 10)));
-        var micStep = MicrophonePrivacy.IsBlocked
-            ? L("Windows blocks the microphone for desktop apps: allow it in the privacy settings.")
-            : L("Your microphone is ready. Windows may ask for permission the first time.");
-        stack.Children.Add(Step(1, micStep, MicrophonePrivacy.IsBlocked
-            ? Theme.PillButton(L("Open microphone settings"), MicrophonePrivacy.OpenSettings) : null));
-        stack.Children.Add(Step(2, _app.ModelStatus switch
-        {
-            ModelStatus.Downloading => L("The transcription model is downloading (%d%%, about 550 MB, one time only).", (int)(_app.ModelProgress * 100)),
-            ModelStatus.Loading => L("The model is loading…"),
-            ModelStatus.Ready => L("The model is ready."),
-            ModelStatus.Failed => L("Model download failed: %@ (retry from the Model tab).", L(_app.ModelError ?? "")),
-            _ => L("The transcription model will be downloaded (about 550 MB, one time only)."),
-        }, null));
-        stack.Children.Add(Step(3, L("Put your cursor in any app, press %@, speak, then press it again.", _app.ShortcutLabel), null));
-        return new Border
-        {
-            Child = stack,
-            Padding = new Thickness(16),
-            CornerRadius = new CornerRadius(14),
-            Background = new SolidColorBrush(Color.FromArgb(26, Theme.BlueColor.R, Theme.BlueColor.G, Theme.BlueColor.B)),
-            BorderBrush = new SolidColorBrush(Color.FromArgb(90, Theme.BlueColor.R, Theme.BlueColor.G, Theme.BlueColor.B)),
-            BorderThickness = new Thickness(1),
-            Margin = new Thickness(0, 0, 0, 20),
-        };
-    }
-
-    private static Grid Step(int n, string text, UIElement? action)
-    {
-        var grid = new Grid { Margin = new Thickness(0, 4, 0, 4) };
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(30) });
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        var badge = new Border
-        {
-            Width = 20, Height = 20, CornerRadius = new CornerRadius(10),
-            Background = new SolidColorBrush(Color.FromArgb(128, Theme.BlueColor.R, Theme.BlueColor.G, Theme.BlueColor.B)),
-            Child = new TextBlock { Text = n.ToString(), FontSize = 11, FontWeight = FontWeights.SemiBold, Foreground = Theme.Text,
-                                    HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center },
-            VerticalAlignment = VerticalAlignment.Top,
-        };
-        grid.Children.Add(badge);
-        var label = Theme.Label(text, 12.5);
-        Grid.SetColumn(label, 1);
-        grid.Children.Add(label);
-        if (action is not null) { Grid.SetColumn(action, 2); grid.Children.Add(action); }
-        return grid;
     }
 
     // ---- Modèle ----
@@ -337,7 +283,9 @@ internal sealed class SettingsWindow : Window
                 if (System.IO.File.Exists(DiagnosticLog.FilePath)) Open(DiagnosticLog.FilePath);
             })),
             Theme.Row(L("Privacy"), L("Audio is transcribed on your PC and never leaves it. The only download is the model."),
-                new Border())));
+                new Border()),
+            Theme.Row(L("Setup guide"), L("Microphone, model choice and a first test dictation, step by step."),
+                Theme.PillButton(L("Open"), () => OpenOnboarding?.Invoke()))));
         body.Children.Add(WithMargin(Theme.Label(L("WisperKit is vibe-coded: built through conversation with an AI coding assistant. MIT license — Whisper by OpenAI, whisper.cpp, Whisper.net, NAudio, H.NotifyIcon."),
                                              11.5, Theme.Secondary), new Thickness(0, 0, 0, 0)));
     }

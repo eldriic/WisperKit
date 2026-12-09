@@ -296,6 +296,7 @@ struct KeyboardPage: View {
 
 struct PermissionsPage: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.openWindow) private var openWindow
     @State private var accessibility = TextInserter.hasAccessibility
     @State private var mic = false
     @State private var micDenied = false
@@ -303,7 +304,6 @@ struct PermissionsPage: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            if app.isFirstLaunch { WelcomeCard().padding(.bottom, 20) }
             SectionTitle(text: "macOS")
             SettingsCard {
                 SettingsRow(title: L("Microphone"), description: L("To record your voice. Nothing leaves your Mac.")) {
@@ -330,6 +330,14 @@ struct PermissionsPage: View {
             }
             Text(L("If inserting stops working after an update: System Settings > Accessibility, remove WisperKit with − then add it back with +."))
                 .font(.system(size: 11.5)).foregroundStyle(Theme.secondary).padding(.top, 10)
+            SectionTitle(text: L("Setup guide")).padding(.top, 18)
+            SettingsCard {
+                SettingsRow(title: L("Welcome screens"),
+                            description: L("Permissions, model choice and a first test dictation, step by step.")) {
+                    Button(L("Open")) { openWindow(id: WisperKitApp.onboardingWindowID) }
+                        .buttonStyle(PillButtonStyle())
+                }
+            }
         }
         .onAppear(perform: refresh)
         .onReceive(timer) { _ in refresh() }
@@ -351,45 +359,5 @@ struct PermissionsPage: View {
         accessibility = TextInserter.hasAccessibility
         mic = app.micAuthorized
         micDenied = app.micDenied
-    }
-}
-
-// MARK: - Accueil (premier lancement)
-
-struct WelcomeCard: View {
-    @Environment(AppModel.self) private var app
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text(L("Welcome to WisperKit")).font(.system(size: 15, weight: .medium)).foregroundStyle(Theme.text)
-            Text(L("A few steps and you can dictate anywhere. Everything stays on your Mac."))
-                .font(.system(size: 12)).foregroundStyle(Theme.secondary)
-            step(1, L("Allow the microphone below."))
-            step(2, L("Allow Accessibility so the text is written at your cursor."))
-            step(3, modelStep)
-            step(4, L("Put your cursor in any app, press ⌃⌥D, speak, then press it again."))
-        }
-        .padding(16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 14).fill(Theme.blue.opacity(0.10)))
-        .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Theme.blue.opacity(0.35), lineWidth: 1))
-    }
-
-    private var modelStep: String {
-        switch app.modelState {
-        case .downloading(let f): L("The transcription model is downloading (%d%%, about 1.6 GB, one time only).", Int(f * 100))
-        case .loading: L("The model is loading…")
-        case .ready: L("The model is ready.")
-        case .failed(let message): L("Model download failed: %@ (retry from the Model tab).", L(message))
-        case .missing: L("The transcription model will be downloaded (about 1.6 GB, one time only).")
-        }
-    }
-
-    private func step(_ n: Int, _ text: String) -> some View {
-        HStack(alignment: .top, spacing: 10) {
-            Text("\(n)").font(.system(size: 11, weight: .semibold)).foregroundStyle(Theme.text)
-                .frame(width: 20, height: 20).background(Circle().fill(Theme.blue.opacity(0.5)))
-            Text(text).font(.system(size: 12.5)).foregroundStyle(Theme.text).fixedSize(horizontal: false, vertical: true)
-        }
     }
 }

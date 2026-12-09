@@ -5,7 +5,7 @@ All notable changes to WisperKit are documented here. The format follows [Keep a
 ## [Unreleased]
 
 ### Added
-- **Parakeet model** (macOS and Windows): NVIDIA's Parakeet TDT 0.6B, an alternative to Whisper that is faster and often more accurate, in 25 European languages including English and French. Pick it in **Settings → Model**; `large-v3-turbo` stays the default. macOS runs Parakeet Ultra (a post-trained v3, about 630 MB) on the Neural Engine through [FluidAudio](https://github.com/FluidInference/FluidAudio); Windows runs Parakeet v3 (int8, about 670 MB) on the CPU through [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx). Parakeet can't translate: **Translate to English** is greyed out while it is the active model.
+- **Parakeet model** (macOS and Windows): NVIDIA's Parakeet TDT 0.6B, an alternative to Whisper that is faster and often more accurate, in 25 European languages including English and French. It is now the **default model** for new installs; if you already downloaded `large-v3-turbo`, it stays your model. macOS runs Parakeet Ultra (a post-trained v3, about 630 MB) on the Neural Engine through [FluidAudio](https://github.com/FluidInference/FluidAudio); Windows runs Parakeet v3 (int8, about 670 MB) on the CPU through [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx). Parakeet can't translate: **Translate to English** is greyed out while it is the active model.
 
 ## [0.3.0] - 2026-11-27
 

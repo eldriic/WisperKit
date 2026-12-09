@@ -33,8 +33,8 @@ public struct WhisperModel: Identifiable, Hashable, Sendable {
                                               detail: "Fastest, 25 European languages, no translation",
                                               size: "630 MB", engine: .parakeet)
 
-    public static let all: [WhisperModel] = [.turbo, .parakeet, .large, .small, .base]
-    public static let `default` = WhisperModel.turbo
+    public static let all: [WhisperModel] = [.parakeet, .turbo, .large, .small, .base]
+    public static let `default` = WhisperModel.parakeet
 
     public static func named(_ id: String) -> WhisperModel {
         all.first { $0.id == id } ?? .default

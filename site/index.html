@@ -160,17 +160,18 @@
 
     <section class="models" id="models" aria-labelledby="models-title">
       <div class="container">
-        <h2 class="section-title" id="models-title">Four Whisper models, one click apart.</h2>
+        <h2 class="section-title" id="models-title">Five models, one click apart.</h2>
         <table class="model-table">
           <thead><tr><th scope="col">Model</th><th scope="col" class="num">Size on Mac</th><th scope="col">Best for</th></tr></thead>
           <tbody>
-            <tr><th scope="row"><code>large-v3-turbo</code> <span class="tag">default</span></th><td class="num">1.6 GB</td><td>Accuracy and speed, balanced</td></tr>
+            <tr><th scope="row"><code>Parakeet</code> <span class="tag">default</span></th><td class="num">630 MB</td><td>Fastest, 25 European languages, no translation</td></tr>
+            <tr><th scope="row"><code>large-v3-turbo</code></th><td class="num">1.6 GB</td><td>Any language, translation to English</td></tr>
             <tr><th scope="row"><code>large-v3</code></th><td class="num">3 GB</td><td>Maximum accuracy, best translations</td></tr>
             <tr><th scope="row"><code>small</code></th><td class="num">480 MB</td><td>Older or low-memory Macs</td></tr>
             <tr><th scope="row"><code>base</code></th><td class="num">140 MB</td><td>Quick tests</td></tr>
           </tbody>
         </table>
-        <p class="note">On Windows the same models run through whisper.cpp, on the CPU or the GPU via Vulkan.</p>
+        <p class="note">On Windows, Whisper runs through whisper.cpp (CPU or GPU via Vulkan) and Parakeet through sherpa-onnx.</p>
       </div>
     </section>
 

@@ -55,6 +55,15 @@ internal static class Program
             updateWindow.Show();
             updateWindow.Activate();
         }
+        OnboardingWindow? onboarding = null;
+        void OpenOnboarding()
+        {
+            if (onboarding is { IsLoaded: true }) { onboarding.Activate(); return; }
+            onboarding = new OnboardingWindow(controller);
+            onboarding.Closed += (_, _) => onboarding = null;
+            onboarding.Show();
+            onboarding.Activate();
+        }
         SettingsWindow? settings = null;
         void OpenSettings()
         {
@@ -63,8 +72,9 @@ internal static class Program
                 settings.Activate();
                 return;
             }
-            settings = new SettingsWindow(controller, controller.IsFirstLaunch ? SettingsPage.General : SettingsPage.General);
+            settings = new SettingsWindow(controller);
             settings.OpenUpdate = OpenUpdate;
+            settings.OpenOnboarding = OpenOnboarding;
             settings.Closed += (_, _) => settings = null;
             settings.Show();
             settings.Activate();
@@ -116,7 +126,10 @@ internal static class Program
         }) { IsBackground = true };
         listener.Start();
 
-        if (controller.IsFirstLaunch || !args.Contains("--background"))
+        // Premier lancement : l'accueil guide l'installation à la place des réglages.
+        if (controller.IsFirstLaunch)
+            app.Dispatcher.BeginInvoke(OpenOnboarding, DispatcherPriority.ApplicationIdle);
+        else if (!args.Contains("--background"))
             app.Dispatcher.BeginInvoke(OpenSettings, DispatcherPriority.ApplicationIdle);
 
         return app.Run();
@@ -159,6 +172,18 @@ internal static class Snapshots
                 Save(new Border { Background = Theme.Background, Child = content, Width = 780, Height = 580 },
                      System.IO.Path.Combine(directory, $"settings-{page.ToString().ToLowerInvariant()}-{lang}.png"));
                 window.Close();
+            }
+            if (firstLaunch)
+            {
+                foreach (var step in Enum.GetValues<OnboardingStep>())
+                {
+                    var window = new OnboardingWindow(controller, step);
+                    var content = (FrameworkElement)window.Content;
+                    window.Content = null;
+                    Save(new Border { Background = Theme.Background, Child = content, Width = 560, Height = 500 },
+                         System.IO.Path.Combine(directory, $"onboarding-{(int)step + 1}-{lang}.png"));
+                    window.Close();
+                }
             }
             Save(TrayMenu.Build(controller, () => { }, () => { }, () => { }, () => { }),
                  System.IO.Path.Combine(directory, $"tray-{lang}.png"));

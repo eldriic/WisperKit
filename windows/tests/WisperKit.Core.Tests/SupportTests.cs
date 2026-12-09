@@ -28,7 +28,7 @@ public class ModelStoreTests
     }
 
     [Fact]
-    public void UnknownModelFallsBackToDefault() => Assert.Equal(WhisperModel.Turbo, WhisperModel.Named("nope"));
+    public void UnknownModelFallsBackToDefault() => Assert.Equal(WhisperModel.Parakeet, WhisperModel.Named("nope"));
 
     [Fact]
     public async Task ConcurrentDownloadsOfTheSameModelShareOneRequest()
