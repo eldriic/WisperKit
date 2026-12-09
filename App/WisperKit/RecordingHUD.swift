@@ -7,13 +7,15 @@ import WisperKitCore
 @MainActor
 final class RecordingHUD {
     static let size = CGSize(width: 200, height: 64)
+    /// Panneau transparent : la pilule en haut, l'aperçu du texte en dessous quand il y en a un.
+    static let panelSize = CGSize(width: 460, height: 64 + 8 + 58)
 
     private let panel: NSPanel
     private let state = HUDState()
     private var hideTask: Task<Void, Never>?
 
     init(dictation: DictationController) {
-        panel = NSPanel(contentRect: CGRect(origin: .zero, size: Self.size),
+        panel = NSPanel(contentRect: CGRect(origin: .zero, size: Self.panelSize),
                         styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
         panel.isOpaque = false
         panel.backgroundColor = .clear
@@ -91,7 +93,9 @@ final class RecordingHUD {
         let mouse = NSEvent.mouseLocation
         let screen = NSScreen.screens.first { NSMouseInRect(mouse, $0.frame, false) } ?? NSScreen.main
         guard let frame = screen?.frame else { return }
-        panel.setFrameOrigin(CGPoint(x: frame.midX - Self.size.width / 2, y: frame.midY - Self.size.height / 2))
+        // La pilule reste au centre de l'écran ; l'aperçu s'affiche dessous.
+        panel.setFrameOrigin(CGPoint(x: frame.midX - Self.panelSize.width / 2,
+                                     y: frame.midY + Self.size.height / 2 - Self.panelSize.height))
     }
 }
 
@@ -109,15 +113,48 @@ struct HUDView: View {
     @State private var meter = LevelSmoother()
 
     var body: some View {
-        TimelineView(.animation) { timeline in
-            let transcribing = dictation.state == .transcribing
-            let target = dictation.state == .recording ? Double(dictation.audioLevel) : 0
-            HUDContent(time: timeline.date.timeIntervalSinceReferenceDate,
-                       level: meter.next(target: target),
-                       elapsed: timeline.date.timeIntervalSince(state.startedAt),
-                       transcribing: transcribing,
-                       message: state.message)
+        VStack(spacing: 8) {
+            TimelineView(.animation) { timeline in
+                let transcribing = dictation.state == .transcribing
+                let target = dictation.state == .recording ? Double(dictation.audioLevel) : 0
+                HUDContent(time: timeline.date.timeIntervalSinceReferenceDate,
+                           level: meter.next(target: target),
+                           elapsed: timeline.date.timeIntervalSince(state.startedAt),
+                           transcribing: transcribing,
+                           message: state.message)
+            }
+            if state.message == nil, !dictation.liveText.isEmpty {
+                LiveTextBubble(text: dictation.liveText)
+                    .transition(.opacity)
+            }
         }
+        .animation(.easeOut(duration: 0.2), value: dictation.liveText.isEmpty)
+        .frame(width: RecordingHUD.panelSize.width, height: RecordingHUD.panelSize.height, alignment: .top)
+    }
+}
+
+/// Aperçu de la transcription sous la pilule : la fin du texte, sur deux lignes au plus.
+struct LiveTextBubble: View {
+    let text: String
+
+    var body: some View {
+        Text(text.replacingOccurrences(of: "\n", with: " "))
+            .font(.system(size: 13))
+            .foregroundStyle(.white.opacity(0.92))
+            .lineLimit(2)
+            .truncationMode(.head)
+            .multilineTextAlignment(.center)
+            .padding(.horizontal, 14).padding(.vertical, 8)
+            .frame(maxWidth: RecordingHUD.panelSize.width - 20)
+            .background {
+                ZStack {
+                    VisualEffectBlur()
+                    Color.black.opacity(0.45)
+                }
+            }
+            .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(.white.opacity(0.10), lineWidth: 1))
+            .clipShape(RoundedRectangle(cornerRadius: 14))
+            .fixedSize(horizontal: false, vertical: true)
     }
 }
 

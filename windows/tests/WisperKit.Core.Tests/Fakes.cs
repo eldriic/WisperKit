@@ -35,6 +35,8 @@ sealed class FakeOutput : ITextOutput
 {
     public readonly List<string> Delivered = [];
     public readonly List<InsertionMethod> Methods = [];
+    public readonly List<int> Erased = [];
+    public void Erase(int characters) => Erased.Add(characters);
     public DeliveryResult Deliver(string text, bool autoInsert, InsertionMethod method, bool restoreClipboard)
     {
         Delivered.Add(text);

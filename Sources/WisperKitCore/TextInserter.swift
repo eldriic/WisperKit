@@ -3,7 +3,7 @@ import ApplicationServices
 import Carbon.HIToolbox
 
 /// Façon d'écrire le texte dans l'app au premier plan.
-public enum InsertionMethod: String, CaseIterable, Sendable {
+public enum InsertionMethod: String, CaseIterable, Codable, Sendable {
     /// Presse-papiers + ⌘V (le plus rapide ; presse-papiers restauré ensuite).
     case paste
     /// Frappe simulée caractère par caractère : le presse-papiers n'est jamais touché.
@@ -26,6 +26,8 @@ public enum DeliveryResult: Equatable, Sendable {
 @MainActor
 public protocol TextOutput: AnyObject {
     func deliver(_ text: String, autoInsert: Bool, method: InsertionMethod, restoreClipboard: Bool) -> DeliveryResult
+    /// Efface les derniers caractères tapés (« supprime ça »).
+    func erase(characters: Int)
 }
 
 /// Écrit le texte dans l'app au premier plan.
@@ -91,6 +93,22 @@ public final class TextInserter: TextOutput {
                 pb.writeObjects(saved)
             }
             return .pasted
+        }
+    }
+
+    /// Retour arrière répété : un appui par caractère (un retour à la ligne compte pour un).
+    public func erase(characters: Int) {
+        guard characters > 0, Self.hasAccessibility else { return }
+        Task { @MainActor in
+            let source = CGEventSource(stateID: .hidSystemState)
+            for _ in 0..<characters {
+                for down in [true, false] {
+                    let event = CGEvent(keyboardEventSource: source, virtualKey: 0x33, keyDown: down) // kVK_Delete
+                    event?.flags = []
+                    event?.post(tap: .cgSessionEventTap)
+                }
+                try? await Task.sleep(for: .milliseconds(4))
+            }
         }
     }
 

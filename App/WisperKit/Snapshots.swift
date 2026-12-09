@@ -1,6 +1,7 @@
 #if DEBUG
 import AppKit
 import SwiftUI
+import WisperKitCore
 
 /// Export PNG des écrans sans autorisation d'enregistrement d'écran :
 ///   WisperKit.app/Contents/MacOS/WisperKit --snapshots <dossier>
@@ -16,6 +17,15 @@ enum Snapshots {
         render(MenuBarView().environment(app), size: CGSize(width: 280, height: 168), to: dir.appending(path: "menu.png"))
         app.updater.forceAvailableForSnapshots("0.3.0")
         render(MenuBarView().environment(app), size: CGSize(width: 280, height: 220), to: dir.appending(path: "menu-update.png"))
+        // Profils d'exemple le temps des captures (réglage persisté : remis ensuite).
+        let savedProfiles = app.profiles
+        app.profiles = [AppProfile(id: "com.tinyspeck.slackmacgap", name: "Slack", language: "fr"),
+                        AppProfile(id: "com.apple.Terminal", name: "Terminal", language: "en", insertion: .type)]
+        app.dictation.seedForSnapshots(history: ["Je lance une requête KQL dans Sentinel.", "Salut,\nOn se voit demain ?",
+                                                 "Thanks for the quick review!"])
+        render(MenuBarView().environment(app), size: CGSize(width: 280, height: 400),
+               to: dir.appending(path: "menu-history.png"))
+        app.dictation.seedForSnapshots(history: [])
         for page in SettingsPage.allCases {
             render(SettingsView(initialPage: page).environment(app), size: CGSize(width: 760, height: 540),
                    to: dir.appending(path: "settings-\(page.rawValue).png"))
@@ -38,6 +48,16 @@ enum Snapshots {
                                                startPoint: .topLeading, endPoint: .bottomTrailing)),
                    size: CGSize(width: 320, height: 140), to: dir.appending(path: "\(name).png"))
         }
+        render(VStack(spacing: 8) {
+                   HUDContent(time: 1.3, level: 0.7, elapsed: 6, transcribing: false)
+                   LiveTextBubble(text: "Je lance une requête KQL dans Sentinel, puis on regarde les alertes de la nuit")
+               }
+               .padding(30)
+               .background(LinearGradient(colors: [Color(red: 0.10, green: 0.12, blue: 0.24),
+                                                   Color(red: 0.22, green: 0.10, blue: 0.28)],
+                                          startPoint: .topLeading, endPoint: .bottomTrailing)),
+               size: CGSize(width: 520, height: 200), to: dir.appending(path: "hud-live.png"))
+        app.profiles = savedProfiles // exit() n'exécute pas les defer
         exit(0)
     }
 

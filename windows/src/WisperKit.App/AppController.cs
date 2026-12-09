@@ -58,6 +58,11 @@ internal sealed class AppController : IDisposable
 
         Dictation = new DictationController(_recorder, _transcriber, new TextInserter());
         ApplySettings();
+        Dictation.ProfileProvider = () =>
+        {
+            var name = TextInserter.ForegroundProcessName();
+            return Settings.Profiles.FirstOrDefault(p => string.Equals(p.Id, name, StringComparison.OrdinalIgnoreCase));
+        };
         Dictation.StateChanged += () => Changed?.Invoke();
         Dictation.EventRaised += Handle;
         _hud = new RecordingHud(Dictation);
@@ -111,6 +116,8 @@ internal sealed class AppController : IDisposable
         Dictation.InsertionMethod = Settings.NeverUseClipboard ? InsertionMethod.Type : InsertionMethod.Paste;
         Dictation.RestoreClipboard = Settings.RestoreClipboard;
         Dictation.Vocabulary = new Vocabulary(Settings.Vocabulary);
+        Dictation.VoiceCommands = Settings.VoiceCommands;
+        Dictation.LivePreview = Settings.LivePreview;
         _recorder.DeviceName = Settings.Microphone;
         Sounds.Enabled = Settings.Sounds;
         if (Language != Settings.InterfaceLanguage) SetLanguage(Settings.InterfaceLanguage);
@@ -119,6 +126,44 @@ internal sealed class AppController : IDisposable
     private void Save()
     {
         try { Settings.Save(); } catch (Exception e) { DiagnosticLog.Write($"enregistrement des réglages impossible : {e.Message}"); }
+    }
+
+    // ---- Profils par app ----
+
+    /// <summary>Apps ouvertes avec une fenêtre (nom de processus), hors WisperKit et apps déjà réglées.</summary>
+    public IReadOnlyList<AppProfile> ProfileCandidates()
+    {
+        var taken = Settings.Profiles.Select(p => p.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var self = System.Diagnostics.Process.GetCurrentProcess().ProcessName;
+        var list = new List<AppProfile>();
+        foreach (var process in System.Diagnostics.Process.GetProcesses())
+        {
+            try
+            {
+                if (process.MainWindowHandle == IntPtr.Zero || process.ProcessName == self || taken.Contains(process.ProcessName)) continue;
+                var title = process.MainModule?.FileVersionInfo.FileDescription;
+                list.Add(new AppProfile(process.ProcessName, string.IsNullOrWhiteSpace(title) ? process.ProcessName : title));
+                taken.Add(process.ProcessName);
+            }
+            catch { /* processus protégé ou terminé entre-temps */ }
+            finally { process.Dispose(); }
+        }
+        return list.OrderBy(p => p.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+    }
+
+    public void UpdateProfile(AppProfile profile) => Update(s =>
+    {
+        var i = s.Profiles.FindIndex(p => p.Id == profile.Id);
+        if (i >= 0) s.Profiles[i] = profile; else s.Profiles.Add(profile);
+    });
+
+    public void RemoveProfile(string id) => Update(s => s.Profiles.RemoveAll(p => p.Id == id));
+
+    /// <summary>Réinsère une dictée de l'historique dans l'app au premier plan (après fermeture du menu).</summary>
+    public async void Reinsert(string text)
+    {
+        await Task.Delay(150);
+        Dictation.Reinsert(text);
     }
 
     /// <summary>Saisie du vocabulaire : enregistré à chaque frappe, sans reconstruire la fenêtre (le champ garde le focus).</summary>
@@ -203,6 +248,7 @@ internal sealed class AppController : IDisposable
                 DiagnosticLog.Write($"texte livré, résultat={d.Result}");
                 break;
             case DictationController.Event.Cancelled:
+            case DictationController.Event.Erased:
                 _hud.HideHud();
                 break;
             case DictationController.Event.Failed f:

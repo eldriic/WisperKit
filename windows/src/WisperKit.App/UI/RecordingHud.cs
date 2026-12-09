@@ -135,6 +135,15 @@ internal sealed class RecordingHud : Window
 {
     private readonly DictationController _dictation;
     private readonly WaveView _view = new();
+    /// <summary>Panneau transparent : la pilule en haut, l'aperçu du texte en dessous quand il y en a un.</summary>
+    public const double PanelWidth = 460, PanelHeight = WaveView.PillHeight + 8 + 58;
+    private readonly TextBlock _liveText = new()
+    {
+        FontFamily = Theme.Font, FontSize = 13, Foreground = new SolidColorBrush(Color.FromArgb(235, 255, 255, 255)),
+        TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center, MaxHeight = 40,
+        TextTrimming = TextTrimming.CharacterEllipsis,
+    };
+    private readonly Border _bubble;
     private double _smoothed;
     private DateTime _startedAt = DateTime.Now;
     private CancellationTokenSource? _hide;
@@ -149,8 +158,25 @@ internal sealed class RecordingHud : Window
         ShowActivated = false;
         Topmost = true;
         ResizeMode = ResizeMode.NoResize;
-        SizeToContent = SizeToContent.WidthAndHeight;
-        Content = _view;
+        Width = PanelWidth;
+        Height = PanelHeight;
+        _bubble = new Border
+        {
+            Child = _liveText,
+            Background = new SolidColorBrush(Color.FromArgb(235, 14, 14, 18)),
+            BorderBrush = new SolidColorBrush(Color.FromArgb(28, 255, 255, 255)),
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(14),
+            Padding = new Thickness(14, 8, 14, 8),
+            Margin = new Thickness(10, 8, 10, 0),
+            HorizontalAlignment = HorizontalAlignment.Center,
+            Visibility = Visibility.Collapsed,
+        };
+        _view.HorizontalAlignment = HorizontalAlignment.Center;
+        var layout = new StackPanel();
+        layout.Children.Add(_view);
+        layout.Children.Add(_bubble);
+        Content = layout;
         Opacity = 0;
         SourceInitialized += (_, _) =>
         {
@@ -222,6 +248,11 @@ internal sealed class RecordingHud : Window
         _view.Elapsed = (DateTime.Now - _startedAt).TotalSeconds;
         _view.Transcribing = _dictation.State == DictationController.DictationState.Transcribing;
         _view.InvalidateVisual();
+        // Aperçu : la fin du texte seulement, pour qu'elle tienne sur deux lignes.
+        var live = _view.Message is null ? _dictation.LiveText.Replace('\n', ' ') : "";
+        if (live.Length > 110) live = "…" + live[^109..];
+        _liveText.Text = live;
+        _bubble.Visibility = live.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
     /// <summary>Centre sur l'écran où se trouve le pointeur (pixels physiques, DPI par écran).</summary>
@@ -233,9 +264,10 @@ internal sealed class RecordingHud : Window
         if (!GetMonitorInfo(monitor, ref info)) return;
         GetDpiForMonitor(monitor, 0, out var dpi, out _);
         var scale = dpi / 96.0;
-        int w = (int)(WaveView.PillWidth * scale), h = (int)(WaveView.PillHeight * scale);
+        int w = (int)(PanelWidth * scale), h = (int)(PanelHeight * scale), pill = (int)(WaveView.PillHeight * scale);
         var r = info.rcMonitor;
         var hwnd = new WindowInteropHelper(this).Handle;
-        SetWindowPos(hwnd, HWND_TOPMOST, (r.Left + r.Right - w) / 2, (r.Top + r.Bottom - h) / 2, w, h, SWP_NOACTIVATE);
+        // La pilule reste au centre de l'écran ; l'aperçu s'affiche dessous.
+        SetWindowPos(hwnd, HWND_TOPMOST, (r.Left + r.Right - w) / 2, (r.Top + r.Bottom - pill) / 2, w, h, SWP_NOACTIVATE);
     }
 }

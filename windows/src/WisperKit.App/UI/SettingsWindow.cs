@@ -10,7 +10,7 @@ using static WisperKit.Core.Localizer;
 
 namespace WisperKit.App.UI;
 
-internal enum SettingsPage { General, Vocabulary, Model, Keyboard, About }
+internal enum SettingsPage { General, Vocabulary, Apps, Model, Keyboard, About }
 
 /// <summary>Fenêtre Réglages : barre latérale + pages (même DA que la version macOS).</summary>
 internal sealed class SettingsWindow : Window
@@ -77,6 +77,7 @@ internal sealed class SettingsWindow : Window
                  {
                      (SettingsPage.General, "", L("General")),
                      (SettingsPage.Vocabulary, "", L("Vocabulary")),
+                     (SettingsPage.Apps, "", L("Apps")),
                      (SettingsPage.Model, "", L("Model")),
                      (SettingsPage.Keyboard, "", L("Keyboard")),
                      (SettingsPage.About, "", L("About")),
@@ -89,6 +90,7 @@ internal sealed class SettingsWindow : Window
         {
             case SettingsPage.General: General(body); break;
             case SettingsPage.Vocabulary: Vocabulary(body); break;
+            case SettingsPage.Apps: Apps(body); break;
             case SettingsPage.Model: Model(body); break;
             case SettingsPage.Keyboard: Keyboard(body); break;
             case SettingsPage.About: About(body); break;
@@ -100,6 +102,7 @@ internal sealed class SettingsWindow : Window
     {
         SettingsPage.General => L("General"),
         SettingsPage.Vocabulary => L("Vocabulary"),
+        SettingsPage.Apps => L("Apps"),
         SettingsPage.Model => L("Model"),
         SettingsPage.Keyboard => L("Keyboard"),
         _ => L("About"),
@@ -161,6 +164,10 @@ internal sealed class SettingsWindow : Window
                     new Switch(s.TranslateToEnglish, v => _app.Update(x => x.TranslateToEnglish = v)))
                 : Theme.Row(L("Translate to English"), L("Not available with Parakeet. Choose a Whisper model to translate."),
                     new Switch(false, _ => { }) { IsEnabled = false, Opacity = 0.4 }),
+            Theme.Row(L("Voice commands"), L("Say “new line”, “comma”, “question mark”, or “delete that” to erase the last dictation."),
+                new Switch(s.VoiceCommands, v => _app.Update(x => x.VoiceCommands = v))),
+            Theme.Row(L("Live preview"), L("Shows the text in the indicator while you speak. Uses more processor."),
+                new Switch(s.LivePreview, v => _app.Update(x => x.LivePreview = v))),
             Theme.Row(L("Sounds"), L("A chime when listening starts and ends."),
                 new Switch(s.Sounds, v => _app.Update(x => x.Sounds = v))),
             Theme.Row(L("On-screen indicator"), L("Small waves in the middle of the screen while listening and transcribing."),
@@ -170,6 +177,48 @@ internal sealed class SettingsWindow : Window
         body.Children.Add(Theme.Card(
             Theme.Row(L("Start with Windows"), L("WisperKit opens when you sign in."),
                 new Switch(_app.StartWithWindows, v => _app.StartWithWindows = v))));
+    }
+
+    // ---- Apps ----
+
+    private void Apps(StackPanel body)
+    {
+        body.Children.Add(WithMargin(Theme.Label(L("Different settings for some apps, used when the dictation starts in them."), 12.5, Theme.Secondary),
+                                     new Thickness(0, 0, 0, 16)));
+        var header = new Grid();
+        header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        header.Children.Add(Theme.SectionTitle(L("Your apps")));
+        var candidates = _app.ProfileCandidates();
+        var add = candidates.Count == 0
+            ? Theme.PillButton(L("No other open app"), () => { }, Theme.Secondary)
+            : Theme.PillMenu<AppProfile?>(null, [(null, L("Add an open app")), .. candidates.Select(c => ((AppProfile?)c, c.Name))],
+                p => { if (p is not null) _app.UpdateProfile(p); });
+        add.VerticalAlignment = VerticalAlignment.Top;
+        Grid.SetColumn(add, 1);
+        header.Children.Add(add);
+        body.Children.Add(header);
+
+        if (_app.Settings.Profiles.Count == 0)
+        {
+            body.Children.Add(Theme.Card(Theme.Row(L("No app yet"), L("Example: French in Slack, English and typing in Terminal."), new Border())));
+            return;
+        }
+        body.Children.Add(Theme.Card(_app.Settings.Profiles.Select(p => (UIElement?)ProfileRow(p)).ToArray()));
+    }
+
+    private Grid ProfileRow(AppProfile p)
+    {
+        var controls = new StackPanel { Orientation = Orientation.Horizontal };
+        void Add(UIElement e) { if (e is FrameworkElement f) f.Margin = new Thickness(0, 0, 6, 0); controls.Children.Add(e); }
+        Add(Theme.PillMenu(p.Language ?? "", [("", L("Language")), ("auto", L("Auto-detect")), ("en", L("English")), ("fr", L("French"))],
+            v => _app.UpdateProfile(p with { Language = v.Length == 0 ? null : v })));
+        Add(Theme.PillMenu(p.Insertion, [(null, L("Insert as")), ((InsertionMethod?)InsertionMethod.Paste, L("Paste")), (InsertionMethod.Type, L("Type"))],
+            v => _app.UpdateProfile(p with { Insertion = v })));
+        Add(Theme.PillMenu(p.Translate, [(null, L("Translation")), ((bool?)true, L("Translate")), (false, L("Don't translate"))],
+            v => _app.UpdateProfile(p with { Translate = v })));
+        controls.Children.Add(Theme.PillButton(L("Remove"), () => _app.RemoveProfile(p.Id), Theme.Secondary, glyph: ""));
+        return Theme.Row(p.Name, null, controls);
     }
 
     // ---- Vocabulaire ----

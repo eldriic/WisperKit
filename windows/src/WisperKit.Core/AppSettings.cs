@@ -22,6 +22,10 @@ public sealed class AppSettings
     public bool EscapeCancels { get; set; } = true;
     /// <summary>Vocabulaire personnel, une entrée par ligne (voir <see cref="Core.Vocabulary"/>).</summary>
     public string Vocabulary { get; set; } = "";
+    public bool VoiceCommands { get; set; } = true;
+    public bool LivePreview { get; set; } = true;
+    /// <summary>Réglages par app (nom de processus).</summary>
+    public List<AppProfile> Profiles { get; set; } = [];
     /// <summary>Nom du micro (WaveIn) ; null = micro par défaut de Windows.</summary>
     public string? Microphone { get; set; }
     /// <summary>Raccourci au format « Ctrl+Alt+D ».</summary>

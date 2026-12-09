@@ -40,6 +40,9 @@ final class FakeOutput: TextOutput {
     var methods: [InsertionMethod] = []
     var pastes = true
 
+    var erased: [Int] = []
+    func erase(characters: Int) { erased.append(characters) }
+
     func deliver(_ text: String, autoInsert: Bool, method: InsertionMethod, restoreClipboard: Bool) -> DeliveryResult {
         delivered.append(text)
         methods.append(method)

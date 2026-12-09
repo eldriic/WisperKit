@@ -76,7 +76,23 @@ internal sealed class TextInserter : ITextOutput
             await Task.Delay(20);
     }
 
-    private static string ForegroundProcessName()
+    /// <summary>Retour arrière répété (« supprime ça ») : un appui par caractère, un retour à la ligne compte pour un.</summary>
+    public void Erase(int characters)
+    {
+        if (characters <= 0) return;
+        _ = Task.Run(async () =>
+        {
+            await WaitForModifiersReleasedAsync();
+            var inputs = Enumerable.Range(0, characters).SelectMany(_ => new[] { Key(VK_BACK, false), Key(VK_BACK, true) }).ToArray();
+            foreach (var batch in inputs.Chunk(64))
+            {
+                Send(batch);
+                await Task.Delay(8);
+            }
+        });
+    }
+
+    internal static string ForegroundProcessName()
     {
         try
         {

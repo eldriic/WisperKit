@@ -56,6 +56,15 @@ internal sealed class AudioRecorder : IAudioRecorder
         _wave = wave;
     }
 
+    public float[] RecentSamples(double seconds)
+    {
+        lock (_lock)
+        {
+            var count = Math.Min(_samples.Count, (int)(seconds * AudioFormat.SampleRate));
+            return _samples.GetRange(_samples.Count - count, count).ToArray();
+        }
+    }
+
     public float[] Stop()
     {
         var wave = _wave;

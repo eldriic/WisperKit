@@ -90,6 +90,10 @@ final class AppModel {
     var vocabulary: String {
         didSet { defaults.set(vocabulary, forKey: "vocabulary"); dictation.vocabulary = Vocabulary(vocabulary) }
     }
+    var voiceCommands: Bool { didSet { defaults.set(voiceCommands, forKey: "voiceCommands"); dictation.voiceCommands = voiceCommands } }
+    var livePreview: Bool { didSet { defaults.set(livePreview, forKey: "livePreview"); dictation.livePreview = livePreview } }
+    /// Réglages par app (JSON dans les préférences).
+    var profiles: [AppProfile] { didSet { defaults.set(AppProfile.encodeList(profiles), forKey: "profiles") } }
     /// UID CoreAudio du micro ; vide = micro par défaut du système.
     var microphoneUID: String {
         didSet { defaults.set(microphoneUID, forKey: "microphoneUID"); recorder.deviceUID = microphoneUID.isEmpty ? nil : microphoneUID }
@@ -122,6 +126,7 @@ final class AppModel {
             "restoreClipboard": true, "sounds": true, "mode": TriggerMode.toggle.rawValue, "escapeCancels": true,
             "neverUseClipboard": false,
             "showHUD": true, "translateToEnglish": false, "vocabulary": "", "microphoneUID": "",
+            "voiceCommands": true, "livePreview": true, "profiles": "[]",
         ])
         modelID = defaults.string(forKey: "modelID") ?? WhisperModel.default.id
         language = defaults.string(forKey: "language") ?? "auto"
@@ -138,6 +143,9 @@ final class AppModel {
         translateToEnglish = defaults.bool(forKey: "translateToEnglish")
         vocabulary = defaults.string(forKey: "vocabulary") ?? ""
         microphoneUID = defaults.string(forKey: "microphoneUID") ?? ""
+        voiceCommands = defaults.bool(forKey: "voiceCommands")
+        livePreview = defaults.bool(forKey: "livePreview")
+        profiles = AppProfile.decodeList(defaults.string(forKey: "profiles") ?? "[]")
 
         // Pas de vérification de mise à jour dans les modes Debug (captures, autotest, icône).
         updater = Updater(enabled: !args.contains("--snapshots") && !args.contains("--selftest") && !args.contains("--icon"))
@@ -148,6 +156,12 @@ final class AppModel {
         dictation.restoreClipboard = restoreClipboard
         dictation.insertionMethod = neverUseClipboard ? .type : .paste
         dictation.vocabulary = Vocabulary(vocabulary)
+        dictation.voiceCommands = voiceCommands
+        dictation.livePreview = livePreview
+        dictation.profileProvider = { [weak self] in
+            guard let self, let id = NSWorkspace.shared.frontmostApplication?.bundleIdentifier else { return nil }
+            return self.profiles.first { $0.id == id }
+        }
         recorder.deviceUID = microphoneUID.isEmpty ? nil : microphoneUID
         dictation.onEvent = { [weak self] in self?.handle($0) }
 
@@ -216,6 +230,9 @@ final class AppModel {
             }
             DiagnosticLog.write("texte livré, résultat=\(result) accessibilité=\(TextInserter.hasAccessibility)")
             play("Glass")
+        case .erased:
+            hud.hide()
+            KeyboardShortcuts.disable(.cancelDictation)
         case .cancelled:
             hud.hide()
             KeyboardShortcuts.disable(.cancelDictation)
@@ -235,6 +252,36 @@ final class AppModel {
     /// Captures d'écran : état « prêt » sans attendre le chargement du modèle.
     func forceReadyForSnapshots() { modelState = .ready }
     #endif
+
+    // MARK: Profils par app
+
+    /// Apps ouvertes avec une fenêtre, hors WisperKit et apps déjà réglées.
+    var profileCandidates: [AppProfile] {
+        let taken = Set(profiles.map(\.id))
+        var seen = Set<String>()
+        return NSWorkspace.shared.runningApplications
+            .filter { $0.activationPolicy == .regular }
+            .compactMap { app -> AppProfile? in
+                guard let id = app.bundleIdentifier, id != Bundle.main.bundleIdentifier, !taken.contains(id),
+                      seen.insert(id).inserted else { return nil }
+                return AppProfile(id: id, name: app.localizedName ?? id)
+            }
+            .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+    }
+
+    func updateProfile(_ profile: AppProfile) {
+        if let i = profiles.firstIndex(where: { $0.id == profile.id }) { profiles[i] = profile } else { profiles.append(profile) }
+    }
+
+    func removeProfile(_ id: String) { profiles.removeAll { $0.id == id } }
+
+    /// Réinsère une dictée de l'historique dans l'app au premier plan (après fermeture du menu).
+    func reinsert(_ text: String) {
+        Task {
+            try? await Task.sleep(for: .milliseconds(150))
+            _ = dictation.reinsert(text)
+        }
+    }
 
     // MARK: Modèles
 

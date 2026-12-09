@@ -8,6 +8,8 @@ public interface IAudioRecorder
     float[] Stop();
     /// <summary>Niveau sonore récent normalisé 0…1 (indicateur à l'écran).</summary>
     float Level { get; }
+    /// <summary>Copie des dernières secondes enregistrées, sans arrêter l'écoute (aperçu en direct).</summary>
+    float[] RecentSamples(double seconds) => [];
 }
 
 /// <summary>Moteur de transcription.</summary>
@@ -57,6 +59,8 @@ public enum DeliveryResult
 public interface ITextOutput
 {
     DeliveryResult Deliver(string text, bool autoInsert, InsertionMethod method, bool restoreClipboard);
+    /// <summary>Efface les derniers caractères tapés (« supprime ça »).</summary>
+    void Erase(int characters);
 }
 
 public static class AudioFormat

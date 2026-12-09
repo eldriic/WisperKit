@@ -21,14 +21,21 @@ struct MenuBarView: View {
                 // Laisse le popover se fermer pour que le texte arrive dans l'app d'origine.
                 Task { try? await Task.sleep(for: .milliseconds(150)); app.toggleDictation() }
             }
-            if let last = app.dictation.lastText {
-                MenuRow(icon: "clock.arrow.circlepath", title: L("Last dictation"), subtitle: last,
-                        trailingIcon: "doc.on.doc") {
-                    NSPasteboard.general.clearContents()
-                    NSPasteboard.general.setString(last, forType: .string)
-                    dismiss()
+            if !app.dictation.history.isEmpty {
+                separator
+                Text(L("Recent dictations")).font(.system(size: 11)).foregroundStyle(Theme.secondary)
+                    .padding(.horizontal, 10).padding(.top, 2).padding(.bottom, 2)
+                // En mémoire seulement : effacées en quittant WisperKit. Clic = réinsérer au curseur.
+                ForEach(Array(app.dictation.history.enumerated()), id: \.offset) { _, text in
+                    MenuRow(icon: "arrow.uturn.backward", title: Self.preview(text), trailingIcon: "text.insert") {
+                        dismiss()
+                        app.reinsert(text)
+                    }
+                    .help(L("Insert again at the cursor"))
                 }
-                .help(L("Copy the last dictation"))
+                MenuRow(icon: "xmark.circle", title: L("Clear recent dictations")) {
+                    app.dictation.clearHistory()
+                }
             }
             separator
             if let version = app.updater.availableVersion {
@@ -79,6 +86,12 @@ struct MenuBarView: View {
         return app.dictation.isRecording ? Color(nsColor: .systemRed) : Theme.secondary
     }
 
+    /// Une ligne : retours à la ligne remplacés, tronquée.
+    static func preview(_ text: String) -> String {
+        let flat = text.replacingOccurrences(of: "\n", with: " ⏎ ")
+        return flat.count > 30 ? String(flat.prefix(29)) + "…" : flat
+    }
+
     private var separator: some View {
         Rectangle().fill(Theme.popoverStroke).frame(height: 1).padding(.horizontal, 10).padding(.vertical, 4)
     }
@@ -103,7 +116,7 @@ struct MenuRow: View {
                 Image(systemName: icon).frame(width: 18).padding(.top, subtitle == nil ? 0 : 1)
                     .foregroundStyle(tint ?? (enabled ? Theme.text : Theme.secondary))
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(title).foregroundStyle(tint ?? (enabled ? Theme.text : Theme.secondary))
+                    Text(title).foregroundStyle(tint ?? (enabled ? Theme.text : Theme.secondary)).lineLimit(1)
                     if let subtitle {
                         Text(subtitle).font(.system(size: 11)).foregroundStyle(Theme.secondary)
                             .lineLimit(1).truncationMode(.tail)

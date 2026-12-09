@@ -4,13 +4,14 @@ import SwiftUI
 import WisperKitCore
 
 enum SettingsPage: String, CaseIterable, Identifiable {
-    case general, vocabulary, model, keyboard, permissions
+    case general, vocabulary, apps, model, keyboard, permissions
     var id: String { rawValue }
 
     @MainActor var title: String {
         switch self {
         case .general: L("General")
         case .vocabulary: L("Vocabulary")
+        case .apps: L("Apps")
         case .model: L("Model")
         case .keyboard: L("Keyboard")
         case .permissions: L("Permissions")
@@ -21,6 +22,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
         switch self {
         case .general: "gearshape"
         case .vocabulary: "character.book.closed"
+        case .apps: "square.grid.2x2"
         case .model: "cpu"
         case .keyboard: "keyboard"
         case .permissions: "checkmark.shield"
@@ -46,6 +48,7 @@ struct SettingsView: View {
                     switch page {
                     case .general: GeneralPage()
                     case .vocabulary: VocabularyPage()
+                    case .apps: AppsPage()
                     case .model: ModelPage()
                     case .keyboard: KeyboardPage()
                     case .permissions: PermissionsPage()
@@ -153,6 +156,14 @@ struct GeneralPage: View {
                             BlueSwitch(isOn: .constant(false)).disabled(true)
                         }
                     }
+                    SettingsRow(title: L("Voice commands"),
+                                description: L("Say “new line”, “comma”, “question mark”, or “delete that” to erase the last dictation.")) {
+                        BlueSwitch(isOn: $app.voiceCommands)
+                    }
+                    SettingsRow(title: L("Live preview"),
+                                description: L("Shows the text in the indicator while you speak. Uses more processor.")) {
+                        BlueSwitch(isOn: $app.livePreview)
+                    }
                     SettingsRow(title: L("Sounds"), description: L("A chime when listening starts and ends.")) {
                         BlueSwitch(isOn: $app.sounds)
                     }
@@ -174,6 +185,70 @@ struct GeneralPage: View {
             UpdatesSection()
         }
         .onAppear { microphones = AudioDevices.inputs() }
+    }
+}
+
+// MARK: - Apps
+
+struct AppsPage: View {
+    @Environment(AppModel.self) private var app
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(L("Different settings for some apps, used when the dictation starts in them."))
+                .font(.system(size: 12.5)).foregroundStyle(Theme.secondary).padding(.bottom, 16)
+            HStack {
+                SectionTitle(text: L("Your apps"))
+                Spacer()
+                Menu {
+                    let candidates = app.profileCandidates
+                    if candidates.isEmpty { Text(L("No other open app")) }
+                    ForEach(candidates) { candidate in
+                        Button(candidate.name) { app.updateProfile(candidate) }
+                    }
+                } label: {
+                    Label(L("Add an open app"), systemImage: "plus")
+                        .font(.system(size: 12)).foregroundStyle(Theme.text)
+                        .padding(.horizontal, 12).padding(.vertical, 6)
+                        .background(Capsule().fill(Theme.pill))
+                }
+                .menuStyle(.button).buttonStyle(.plain).fixedSize()
+                .padding(.bottom, 8)
+            }
+            if app.profiles.isEmpty {
+                SettingsCard {
+                    SettingsRow(title: L("No app yet"),
+                                description: L("Example: French in Slack, English and typing in Terminal.")) { EmptyView() }
+                }
+            } else {
+                SettingsCard {
+                    ForEach(app.profiles) { profile in row(profile) }
+                }
+            }
+        }
+    }
+
+    private func row(_ profile: AppProfile) -> some View {
+        SettingsRow(title: profile.name) {
+            HStack(spacing: 6) {
+                PillMenu(selection: binding(profile, \.language), options: [
+                    (nil, L("Language")), ("auto", L("Auto-detect")), ("en", L("English")), ("fr", L("French")),
+                ])
+                PillMenu(selection: binding(profile, \.insertion), options: [
+                    (nil, L("Insert as")), (.paste, L("Paste")), (.type, L("Type")),
+                ])
+                PillMenu(selection: binding(profile, \.translate), options: [
+                    (nil, L("Translation")), (true, L("Translate")), (false, L("Don't translate")),
+                ])
+                Button { app.removeProfile(profile.id) } label: { Image(systemName: "trash") }
+                    .buttonStyle(PillButtonStyle(foreground: Theme.secondary)).help(L("Remove"))
+            }
+        }
+    }
+
+    private func binding<T>(_ profile: AppProfile, _ key: WritableKeyPath<AppProfile, T>) -> Binding<T> {
+        Binding(get: { app.profiles.first { $0.id == profile.id }?[keyPath: key] ?? profile[keyPath: key] },
+                set: { var p = app.profiles.first { $0.id == profile.id } ?? profile; p[keyPath: key] = $0; app.updateProfile(p) })
     }
 }
 

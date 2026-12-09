@@ -35,6 +35,10 @@ No account, no subscription, no audio ever leaves your computer.
 - **Live indicator** — a small floating pill with waves that follow your voice, a timer while listening and a distinct state while transcribing.
 - **Multiple models** — switch between NVIDIA's `Parakeet` (default: fastest, 25 European languages, no translation) and Whisper's `large-v3-turbo`, `large-v3`, `small` and `base` (any language, translation to English) from the settings, downloads included.
 - **Speak any language, get English text** — turn on **Translate to English** and WisperKit writes your words in English, whatever language you speak (French, Spanish, German… all the [languages Whisper understands](https://github.com/openai/whisper#available-models-and-languages)). Leave it off and the text stays in the language you spoke, detected automatically.
+- **Voice commands** — say “new line”, “comma”, “question mark”… or “delete that” to erase what you just dictated. French works too (« nouvelle ligne », « virgule », « supprime ça »).
+- **See it as you speak** — a live preview of the text under the indicator.
+- **Per-app settings** — French in Slack, English and typing in your terminal: set language, insert method and translation per app.
+- **Recent dictations** — the last five, in memory only, one click to insert again.
 - **Your vocabulary** — teach WisperKit the names, acronyms and jargon it should spell your way (`KQL`), and fix what it keeps mishearing (`edr -> EDR`).
 - **Clipboard-free mode** — optionally types the text key by key so your clipboard is never touched (pasted text is also flagged so clipboard managers skip it).
 - **English and French interface** — switch instantly in the settings.
@@ -111,7 +115,7 @@ WisperKit lives in the notification area (click the icon for the menu). No Acces
 | Push-to-talk | **Settings → Keyboard → Mode → Hold** |
 | Copy the last dictation | WisperKit menu → **Last dictation** |
 
-Settings cover the interface language (English or French), the microphone, your vocabulary, auto-insert, clipboard-free typing, clipboard restore, dictation language (auto-detect by default, or forced English/French), translation to English, sounds, the on-screen indicator, launch at login and updates.
+Settings cover the interface language (English or French), the microphone, your vocabulary, per-app settings, voice commands, the live preview, auto-insert, clipboard-free typing, clipboard restore, dictation language (auto-detect by default, or forced English/French), translation to English, sounds, the on-screen indicator, launch at login and updates.
 
 ### Models
 
@@ -283,6 +287,8 @@ Site : [wisperkit.eldriic.com](https://wisperkit.eldriic.com).
 **Mises à jour** : WisperKit vérifie une fois par jour s'il existe une nouvelle version (requête vers GitHub, rien d'autre n'est envoyé ; désactivable dans **Réglages → Général → Mises à jour** sur Mac, **Réglages → À propos** sur Windows) et propose de l'installer depuis son menu. La mise à jour est signée et vérifiée avant installation.
 
 **Traduction** : active **Traduire en anglais** et parle dans ta langue, le texte s'écrit directement en anglais. Option désactivée, le texte reste dans la langue parlée (détectée automatiquement).
+
+**Commandes vocales** : « nouvelle ligne », « nouveau paragraphe », « virgule », « point d'interrogation », « point » en fin de phrase ; « supprime ça » efface ce qui précède, ou, dit seul, la dictée que tu viens d'insérer. **Réglages → Apps** règle langue, insertion et traduction par app. Le menu garde tes 5 dernières dictées (en mémoire seulement) pour les réinsérer, et l'indicateur affiche le texte pendant que tu parles.
 
 **Vocabulaire** : dans **Réglages → Vocabulaire**, un mot par ligne (`KQL`) pour qu'il soit toujours écrit ainsi, ou un remplacement (`edr -> EDR`) pour corriger ce que le modèle entend mal. Le micro se choisit dans **Réglages → Général**.
 

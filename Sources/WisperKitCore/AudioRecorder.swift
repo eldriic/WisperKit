@@ -9,10 +9,13 @@ public protocol AudioRecording: AnyObject {
     func stop() -> [Float]
     /// Niveau sonore récent, normalisé 0…1 (pour l'indicateur à l'écran).
     var level: Float { get }
+    /// Copie des dernières secondes enregistrées, sans arrêter l'écoute (aperçu en direct).
+    func recentSamples(seconds: Double) -> [Float]
 }
 
 public extension AudioRecording {
     var level: Float { 0 }
+    func recentSamples(seconds: Double) -> [Float] { [] }
 }
 
 public enum AudioRecorderError: LocalizedError {
@@ -96,6 +99,10 @@ public final class AudioRecorder: AudioRecording {
 
     public var level: Float { buffer.level }
 
+    public func recentSamples(seconds: Double) -> [Float] {
+        buffer.recent(Int(seconds * Self.sampleRate))
+    }
+
     public func stop() -> [Float] {
         if let engine {
             engine.inputNode.removeTap(onBus: 0)
@@ -135,6 +142,11 @@ final class SampleBuffer: @unchecked Sendable {
     func append(_ chunk: UnsafeBufferPointer<Float>) {
         let level = Self.normalizedLevel(chunk)
         lock.lock(); samples.append(contentsOf: chunk); lastLevel = level; lock.unlock()
+    }
+
+    func recent(_ count: Int) -> [Float] {
+        lock.lock(); defer { lock.unlock() }
+        return Array(samples.suffix(count))
     }
 
     func reset() {

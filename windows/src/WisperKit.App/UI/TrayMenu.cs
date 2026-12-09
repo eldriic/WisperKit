@@ -33,12 +33,18 @@ internal static class TrayMenu
         var recording = app.Dictation.IsRecording;
         stack.Children.Add(Item(recording ? "" : "", recording ? L("Stop dictation") : L("Start dictation"),
             app.ShortcutLabel, null, app.CanDictate || recording, () => { close(); app.ToggleDictation(); }));
-        if (app.Dictation.LastText is { } last)
-            stack.Children.Add(Item("", L("Last dictation"), null, last, true, () =>
-            {
-                Platform.TextInserter.SetClipboardText(last, transient: false);
-                close();
-            }, trailingGlyph: ""));
+        if (app.Dictation.History.Count > 0)
+        {
+            stack.Children.Add(Separator());
+            var title = Theme.Label(L("Recent dictations"), 11, Theme.Secondary);
+            title.Margin = new Thickness(10, 2, 10, 2);
+            stack.Children.Add(title);
+            // En mémoire seulement : effacées en quittant WisperKit. Clic = réinsérer au curseur.
+            foreach (var text in app.Dictation.History.ToList())
+                stack.Children.Add(Item("", Preview(text), null, null, true, () => { close(); app.Reinsert(text); },
+                                        trailingGlyph: ""));
+            stack.Children.Add(Item("", L("Clear recent dictations"), null, null, true, app.Dictation.ClearHistory));
+        }
         stack.Children.Add(Separator());
         if (app.AvailableUpdate is { } update)
             stack.Children.Add(Item("", L("Update available"), null, "WisperKit " + update.DisplayVersion, true,
@@ -56,6 +62,13 @@ internal static class TrayMenu
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(12),
         };
+    }
+
+    /// <summary>Une ligne : retours à la ligne remplacés, tronquée.</summary>
+    internal static string Preview(string text)
+    {
+        var flat = text.Replace("\r\n", "\n").Replace("\n", " ⏎ ");
+        return flat.Length > 30 ? flat[..29] + "…" : flat;
     }
 
     private static UIElement Separator() => new Border
