@@ -3,7 +3,7 @@ using WisperKit.Core;
 
 namespace WisperKit.App.Platform;
 
-/// <summary>Micro par défaut via NAudio, 16 kHz mono, entièrement en mémoire.
+/// <summary>Micro choisi (ou par défaut) via NAudio, 16 kHz mono, entièrement en mémoire.
 /// WaveIn (NAudio 3) livre les tampons sur son propre thread : l'arrêt peut ainsi attendre le tampon
 /// en cours (la fin de la dernière syllabe) sans dépendre de la boucle de messages de l'interface.</summary>
 internal sealed class AudioRecorder : IAudioRecorder
@@ -18,6 +18,14 @@ internal sealed class AudioRecorder : IAudioRecorder
 
     public float Level { get { lock (_lock) return _level; } }
 
+    /// <summary>Nom du micro choisi ; null, ou micro débranché : micro par défaut de Windows.
+    /// Le nom (et non le numéro, qui change au branchement d'un périphérique) identifie le micro.</summary>
+    public string? DeviceName { get; set; }
+
+    /// <summary>Noms des micros branchés (WaveIn tronque les noms à 31 caractères).</summary>
+    public static IReadOnlyList<string> InputNames() =>
+        Enumerable.Range(0, WaveIn.DeviceCount).Select(i => WaveIn.GetCapabilities(i).ProductName).Distinct().ToList();
+
     public void Start()
     {
         if (WaveIn.DeviceCount == 0) throw new InvalidOperationException("No microphone available.");
@@ -27,6 +35,12 @@ internal sealed class AudioRecorder : IAudioRecorder
             WaveFormat = new WaveFormat(AudioFormat.SampleRate, 16, 1),
             BufferMilliseconds = BufferMilliseconds,
         };
+        if (DeviceName is { } name)
+        {
+            var index = Enumerable.Range(0, WaveIn.DeviceCount).FirstOrDefault(i => WaveIn.GetCapabilities(i).ProductName == name, -1);
+            if (index >= 0) wave.DeviceNumber = index;
+            else DiagnosticLog.Write("micro choisi introuvable : micro par défaut");
+        }
         wave.DataAvailable += OnData;
         try
         {

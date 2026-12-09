@@ -1,4 +1,5 @@
 import AVFoundation
+import CoreAudio
 
 /// Source audio abstraite (permet de tester le contrôleur sans micro).
 @MainActor
@@ -34,6 +35,8 @@ public final class AudioRecorder: AudioRecording {
 
     private var engine: AVAudioEngine?
     private let buffer = SampleBuffer()
+    /// UID CoreAudio du micro choisi ; nil, ou micro débranché : micro par défaut du système.
+    public var deviceUID: String?
 
     public init() {}
 
@@ -41,6 +44,16 @@ public final class AudioRecorder: AudioRecording {
         buffer.reset()
         let engine = AVAudioEngine()
         let input = engine.inputNode
+        if let uid = deviceUID {
+            if let id = AudioDevices.deviceID(forUID: uid), let unit = input.audioUnit {
+                var device = id
+                let status = AudioUnitSetProperty(unit, kAudioOutputUnitProperty_CurrentDevice, kAudioUnitScope_Global,
+                                                  0, &device, UInt32(MemoryLayout<AudioDeviceID>.size))
+                if status != noErr { DiagnosticLog.write("micro choisi inutilisable (\(status)) : micro par défaut") }
+            } else {
+                DiagnosticLog.write("micro choisi introuvable : micro par défaut")
+            }
+        }
         let inputFormat = input.outputFormat(forBus: 0)
         guard inputFormat.channelCount > 0, inputFormat.sampleRate > 0 else {
             throw AudioRecorderError.noInputDevice
@@ -51,7 +64,7 @@ public final class AudioRecorder: AudioRecording {
             throw AudioRecorderError.converterUnavailable
         }
         input.installTap(onBus: 0, bufferSize: 4096, format: inputFormat,
-                         block: Self.makeTap(converter: converter, target: target, sink: buffer))
+                         block: Self.makeTap(converter: ConverterBox(converter), target: target, sink: buffer))
         engine.prepare()
         try engine.start()
         self.engine = engine
@@ -59,9 +72,12 @@ public final class AudioRecorder: AudioRecording {
 
     /// Construit hors du MainActor : le bloc est appelé sur le thread audio temps réel,
     /// une closure isolée au MainActor y déclencherait un piège d'isolation (SIGTRAP).
-    private nonisolated static func makeTap(converter: AVAudioConverter, target: AVAudioFormat,
+    /// Le convertisseur suit le format réel des tampons : après un changement de micro, le format
+    /// annoncé par le nœud peut rester celui de l'ancien micro (écouteurs 24 kHz, micro intégré 48 kHz).
+    private nonisolated static func makeTap(converter box: ConverterBox, target: AVAudioFormat,
                                             sink: SampleBuffer) -> AVAudioNodeTapBlock {
         return { pcm, _ in
+            guard let converter = box.converter(for: pcm.format, to: target) else { return }
             let ratio = target.sampleRate / pcm.format.sampleRate
             let capacity = AVAudioFrameCount(Double(pcm.frameLength) * ratio) + 32
             guard let out = AVAudioPCMBuffer(pcmFormat: target, frameCapacity: capacity) else { return }
@@ -87,6 +103,21 @@ public final class AudioRecorder: AudioRecording {
         }
         engine = nil
         return buffer.drain()
+    }
+}
+
+/// Convertisseur utilisé seulement sur le thread audio, recréé si le format des tampons change.
+final class ConverterBox: @unchecked Sendable {
+    private var current: AVAudioConverter
+
+    init(_ converter: AVAudioConverter) { current = converter }
+
+    func converter(for format: AVAudioFormat, to target: AVAudioFormat) -> AVAudioConverter? {
+        if current.inputFormat != format {
+            guard let fresh = AVAudioConverter(from: format, to: target) else { return nil }
+            current = fresh
+        }
+        return current
     }
 }
 
@@ -125,5 +156,64 @@ final class SampleBuffer: @unchecked Sendable {
         let out = samples
         samples.removeAll()
         return out
+    }
+}
+
+/// Micros disponibles (CoreAudio).
+public enum AudioDevices {
+    public struct Device: Identifiable, Hashable, Sendable {
+        /// UID stable d'un branchement à l'autre (contrairement à l'AudioDeviceID).
+        public var id: String
+        public var name: String
+    }
+
+    /// Périphériques ayant au moins un canal d'entrée, par nom.
+    public static func inputs() -> [Device] {
+        allDeviceIDs().compactMap { id in
+            guard inputChannels(id) > 0, let uid = string(id, kAudioDevicePropertyDeviceUID),
+                  let name = string(id, kAudioObjectPropertyName) else { return nil }
+            return Device(id: uid, name: name)
+        }
+        .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+    }
+
+    static func deviceID(forUID uid: String) -> AudioDeviceID? {
+        allDeviceIDs().first { string($0, kAudioDevicePropertyDeviceUID) == uid && inputChannels($0) > 0 }
+    }
+
+    private static func allDeviceIDs() -> [AudioDeviceID] {
+        var address = AudioObjectPropertyAddress(mSelector: kAudioHardwarePropertyDevices,
+                                                 mScope: kAudioObjectPropertyScopeGlobal,
+                                                 mElement: kAudioObjectPropertyElementMain)
+        var size: UInt32 = 0
+        guard AudioObjectGetPropertyDataSize(AudioObjectID(kAudioObjectSystemObject), &address, 0, nil, &size) == noErr
+        else { return [] }
+        var ids = [AudioDeviceID](repeating: 0, count: Int(size) / MemoryLayout<AudioDeviceID>.size)
+        guard AudioObjectGetPropertyData(AudioObjectID(kAudioObjectSystemObject), &address, 0, nil, &size, &ids) == noErr
+        else { return [] }
+        return ids
+    }
+
+    private static func inputChannels(_ id: AudioDeviceID) -> Int {
+        var address = AudioObjectPropertyAddress(mSelector: kAudioDevicePropertyStreamConfiguration,
+                                                 mScope: kAudioDevicePropertyScopeInput,
+                                                 mElement: kAudioObjectPropertyElementMain)
+        var size: UInt32 = 0
+        guard AudioObjectGetPropertyDataSize(id, &address, 0, nil, &size) == noErr, size > 0 else { return 0 }
+        let raw = UnsafeMutableRawPointer.allocate(byteCount: Int(size), alignment: MemoryLayout<AudioBufferList>.alignment)
+        defer { raw.deallocate() }
+        guard AudioObjectGetPropertyData(id, &address, 0, nil, &size, raw) == noErr else { return 0 }
+        let list = UnsafeMutableAudioBufferListPointer(raw.assumingMemoryBound(to: AudioBufferList.self))
+        return list.reduce(0) { $0 + Int($1.mNumberChannels) }
+    }
+
+    private static func string(_ id: AudioDeviceID, _ selector: AudioObjectPropertySelector) -> String? {
+        var address = AudioObjectPropertyAddress(mSelector: selector, mScope: kAudioObjectPropertyScopeGlobal,
+                                                 mElement: kAudioObjectPropertyElementMain)
+        var value: Unmanaged<CFString>?
+        var size = UInt32(MemoryLayout<Unmanaged<CFString>?>.size)
+        guard AudioObjectGetPropertyData(id, &address, 0, nil, &size, &value) == noErr,
+              let value else { return nil }
+        return value.takeRetainedValue() as String
     }
 }

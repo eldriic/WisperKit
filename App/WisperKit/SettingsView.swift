@@ -4,12 +4,13 @@ import SwiftUI
 import WisperKitCore
 
 enum SettingsPage: String, CaseIterable, Identifiable {
-    case general, model, keyboard, permissions
+    case general, vocabulary, model, keyboard, permissions
     var id: String { rawValue }
 
     @MainActor var title: String {
         switch self {
         case .general: L("General")
+        case .vocabulary: L("Vocabulary")
         case .model: L("Model")
         case .keyboard: L("Keyboard")
         case .permissions: L("Permissions")
@@ -19,6 +20,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
     var icon: String {
         switch self {
         case .general: "gearshape"
+        case .vocabulary: "character.book.closed"
         case .model: "cpu"
         case .keyboard: "keyboard"
         case .permissions: "checkmark.shield"
@@ -43,6 +45,7 @@ struct SettingsView: View {
                     Text(page.title).font(.system(size: 22)).foregroundStyle(Theme.text).padding(.bottom, 20)
                     switch page {
                     case .general: GeneralPage()
+                    case .vocabulary: VocabularyPage()
                     case .model: ModelPage()
                     case .keyboard: KeyboardPage()
                     case .permissions: PermissionsPage()
@@ -90,6 +93,16 @@ struct SettingsView: View {
 
 struct GeneralPage: View {
     @Environment(AppModel.self) private var app
+    @State private var microphones = AudioDevices.inputs()
+
+    /// Micro par défaut, puis les micros branchés ; un micro choisi mais débranché reste affiché.
+    private var microphoneOptions: [(String, String)] {
+        var options = [("", L("System default"))] + microphones.map { ($0.id, $0.name) }
+        if !app.microphoneUID.isEmpty, !microphones.contains(where: { $0.id == app.microphoneUID }) {
+            options.append((app.microphoneUID, L("Disconnected microphone")))
+        }
+        return options
+    }
 
     var body: some View {
         @Bindable var app = app
@@ -107,6 +120,10 @@ struct GeneralPage: View {
             VStack(alignment: .leading, spacing: 0) {
                 SectionTitle(text: L("Dictation"))
                 SettingsCard {
+                    SettingsRow(title: L("Microphone"),
+                                description: L("Pick a built-in mic to keep Bluetooth headphones in high quality.")) {
+                        PillMenu(selection: $app.microphoneUID, options: microphoneOptions)
+                    }
                     SettingsRow(title: L("Insert automatically"),
                                 description: L("Writes the text into the frontmost app as soon as it is transcribed.")) {
                         BlueSwitch(isOn: $app.autoPaste)
@@ -155,6 +172,49 @@ struct GeneralPage: View {
                 }
             }
             UpdatesSection()
+        }
+        .onAppear { microphones = AudioDevices.inputs() }
+    }
+}
+
+// MARK: - Vocabulaire
+
+struct VocabularyPage: View {
+    @Environment(AppModel.self) private var app
+
+    static let example = "KQL\nSentinel\ncool elle -> KQL\nedr -> EDR"
+
+    var body: some View {
+        @Bindable var app = app
+        VStack(alignment: .leading, spacing: 0) {
+            Text(L("Names, acronyms and jargon WisperKit should get right. One per line."))
+                .font(.system(size: 12.5)).foregroundStyle(Theme.secondary).padding(.bottom, 16)
+            SectionTitle(text: L("Your words"))
+            ZStack(alignment: .topLeading) {
+                if app.vocabulary.isEmpty {
+                    Text(Self.example).foregroundStyle(Theme.secondary.opacity(0.6))
+                        .padding(.horizontal, 5).allowsHitTesting(false)
+                }
+                TextEditor(text: $app.vocabulary)
+                    .scrollContentBackground(.hidden)
+                    .foregroundStyle(Theme.text)
+                    .autocorrectionDisabled()
+            }
+            .font(.system(size: 13, design: .monospaced))
+            .frame(height: 190)
+            .padding(12)
+            .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Theme.stroke, lineWidth: 1))
+            SectionTitle(text: L("How it works")).padding(.top, 18)
+            SettingsCard {
+                SettingsRow(title: L("A word"),
+                            description: L("Written with exactly this spelling and capitalization. Whisper models also listen for it.")) {
+                    Text("KQL").font(.system(size: 12, design: .monospaced)).foregroundStyle(Theme.text)
+                }
+                SettingsRow(title: L("A replacement"),
+                            description: L("What the model writes, an arrow, then what you want. Leave the right side empty to delete a word.")) {
+                    Text("edr -> EDR").font(.system(size: 12, design: .monospaced)).foregroundStyle(Theme.text)
+                }
+            }
         }
     }
 }

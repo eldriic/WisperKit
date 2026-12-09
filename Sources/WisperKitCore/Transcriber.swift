@@ -4,8 +4,9 @@ import Foundation
 
 /// Moteur de transcription abstrait (permet de tester le contrôleur sans modèle).
 public protocol Transcribing: Sendable {
-    /// `language` : code ISO ou "auto" ; `translate` : produire du texte anglais quelle que soit la langue parlée.
-    func transcribe(_ samples: [Float], language: String, translate: Bool) async throws -> String
+    /// `language` : code ISO ou "auto" ; `translate` : produire du texte anglais quelle que soit la langue parlée ;
+    /// `prompt` : mots du vocabulaire personnel, amorce de Whisper (ignorée par Parakeet).
+    func transcribe(_ samples: [Float], language: String, translate: Bool, prompt: String?) async throws -> String
 }
 
 /// Comment décoder : transcrire dans la langue parlée, ou traduire en anglais.
@@ -97,7 +98,8 @@ public actor Transcriber: Transcribing {
         loadedModel = nil
     }
 
-    public func transcribe(_ samples: [Float], language: String, translate: Bool) async throws -> String {
+    public func transcribe(_ samples: [Float], language: String, translate: Bool,
+                           prompt: String? = nil) async throws -> String {
         let plan = DecodingPlan.make(language: language, translate: translate,
                                      modelIsTurbo: loadedModel?.id.contains("turbo") ?? false,
                                      modelCanTranslate: loadedModel?.canTranslate ?? true)
@@ -111,9 +113,14 @@ public actor Transcriber: Transcribing {
         }
         guard let pipe else { throw TranscriberError.notLoaded }
         let auto = plan.language == nil
-        let options = DecodingOptions(task: plan.translateTask ? .translate : .transcribe, language: plan.language,
+        var options = DecodingOptions(task: plan.translateTask ? .translate : .transcribe, language: plan.language,
                                       temperature: 0, usePrefillPrompt: !auto, detectLanguage: auto,
                                       skipSpecialTokens: true, withoutTimestamps: true)
+        if let prompt, let tokenizer = pipe.tokenizer {
+            // Même encodage que la CLI de WhisperKit : espace initial, jetons spéciaux exclus.
+            options.promptTokens = tokenizer.encode(text: " " + prompt)
+                .filter { $0 < tokenizer.specialTokens.specialTokenBegin }
+        }
         let results = try await pipe.transcribe(audioArray: samples, decodeOptions: options)
         return results.map(\.text).joined(separator: " ")
     }

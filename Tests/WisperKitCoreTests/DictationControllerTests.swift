@@ -24,8 +24,10 @@ struct FakeTranscriber: Transcribing {
     var text = " Bonjour le monde. "
     var error: Error?
     var delay: Duration = .zero
+    var onCall: (@Sendable (_ samples: Int, _ prompt: String?) -> Void)?
 
-    func transcribe(_ samples: [Float], language: String, translate: Bool) async throws -> String {
+    func transcribe(_ samples: [Float], language: String, translate: Bool, prompt: String?) async throws -> String {
+        onCall?(samples.count, prompt)
         try await Task.sleep(for: delay)
         if let error { throw error }
         return text
@@ -166,6 +168,33 @@ struct IntegrationTests {
         let elapsed = try await clock.measure { text = try await t.transcribe(samples, language: "fr", translate: false) }
         print("Transcription (\(elapsed)): \(text)")
         #expect(TextCleaner.clean(text).lowercased().contains("budget"))
+    }
+
+    /// Amorce du vocabulaire passée à Whisper et silence ajouté autour de la voix, retiré par la VAD.
+    @Test func promptAndSilenceTrimmingWithRealSpeech() async throws {
+        let dir = FileManager.default.temporaryDirectory.appending(path: "wk-vo-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let wav = dir.appending(path: "phrase.wav")
+        let say = Process()
+        say.executableURL = URL(filePath: "/usr/bin/say")
+        say.arguments = ["-v", "Thomas", "-o", wav.path, "--data-format=LEF32@16000",
+                         "Je lance une requête dans Sentinel."]
+        try say.run(); say.waitUntilExit()
+
+        let silence = [Float](repeating: 0.0005, count: 32_000)
+        let samples = silence + (try Self.readFloats(wav)) + silence
+        guard case .speech(let kept) = SpeechTrimmer.trim(samples) else { Issue.record("voix non détectée"); return }
+        print("VAD : \(samples.count) → \(kept.count) échantillons")
+        #expect(kept.count < samples.count - 48_000)
+
+        let vocabulary = Vocabulary("Sentinel\nKQL")
+        let t = Transcriber()
+        try await t.load(.base)
+        let raw = try await t.transcribe(kept, language: "fr", translate: false, prompt: vocabulary.prompt)
+        let text = vocabulary.apply(to: TextCleaner.clean(raw))
+        print("Transcription avec amorce : \(text)")
+        #expect(text.contains("Sentinel"))
+        #expect(!vocabulary.isPromptEcho(text))
     }
 
     /// Tâche « translate » de Whisper (modèles non turbo) : parole française → texte anglais.

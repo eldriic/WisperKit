@@ -41,6 +41,8 @@ public sealed class DictationController
     public bool RestoreClipboard { get; set; } = true;
     /// <summary>Dictées plus courtes ignorées (appui accidentel).</summary>
     public double MinimumDuration { get; set; } = 0.3;
+    /// <summary>Mots et remplacements personnels.</summary>
+    public Vocabulary Vocabulary { get; set; } = new();
 
     /// <summary>Notifié à chaque transition (sons, indicateur, icône…).</summary>
     public event Action<Event>? EventRaised;
@@ -84,18 +86,29 @@ public sealed class DictationController
             EventRaised?.Invoke(new Event.Cancelled());
             return;
         }
+        var seconds = samples.Length / (double)AudioFormat.SampleRate;
+        var speech = SpeechTrimmer.Trim(samples);
+        if (speech is null)
+        {
+            DiagnosticLog.Write($"aucune voix détectée ({seconds:0.0} s) : rien à transcrire");
+            SetState(DictationState.Idle);
+            EventRaised?.Invoke(new Event.Cancelled());
+            return;
+        }
+        if (speech.Length < samples.Length)
+            DiagnosticLog.Write($"silences retirés : {seconds:0.0} s → {speech.Length / (double)AudioFormat.SampleRate:0.0} s");
         SetState(DictationState.Transcribing);
         _cts = new CancellationTokenSource();
-        _task = RunAsync(samples, Language, TranslateToEnglish, _cts.Token);
+        _task = RunAsync(speech, Language, TranslateToEnglish, Vocabulary.Prompt, _cts.Token);
     }
 
-    private async Task RunAsync(float[] samples, string language, bool translate, CancellationToken token)
+    private async Task RunAsync(float[] samples, string language, bool translate, string? prompt, CancellationToken token)
     {
         // Toujours asynchrone : Stop() rend la main en état « transcription » (comme la version macOS).
         await Task.Yield();
         try
         {
-            var raw = await _transcriber.TranscribeAsync(samples, language, translate, token);
+            var raw = await _transcriber.TranscribeAsync(samples, language, translate, prompt, token);
             if (token.IsCancellationRequested) return;
             Finish(raw);
         }
@@ -139,7 +152,8 @@ public sealed class DictationController
     private void Finish(string raw)
     {
         if (State != DictationState.Transcribing) return;
-        var text = TextCleaner.Clean(raw);
+        var cleaned = TextCleaner.Clean(raw);
+        var text = Vocabulary.IsPromptEcho(cleaned) ? "" : Vocabulary.Apply(cleaned);
         SetState(DictationState.Idle);
         _task = null;
         if (text.Length == 0)

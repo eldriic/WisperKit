@@ -17,7 +17,7 @@ public class IntegrationTests
         using var t = new Transcriber(useGpu: false);
         await t.LoadAsync(WhisperModel.BaseModel, new ModelStore(Path.Combine(Path.GetTempPath(), "wk-models")));
         var sw = System.Diagnostics.Stopwatch.StartNew();
-        var text = await t.TranscribeAsync(samples, "fr", false, CancellationToken.None);
+        var text = await t.TranscribeAsync(samples, "fr", false, null, CancellationToken.None);
         Console.WriteLine($"Transcription ({sw.Elapsed.TotalSeconds:F2} s, {t.Runtime}) : {text}");
         Assert.Contains("budget", TextCleaner.Clean(text).ToLowerInvariant());
     }
@@ -31,7 +31,7 @@ public class IntegrationTests
 
         using var t = new Transcriber(useGpu: false);
         await t.LoadAsync(WhisperModel.BaseModel, new ModelStore(Path.Combine(Path.GetTempPath(), "wk-models")));
-        var text = await t.TranscribeAsync(samples, "fr", true, CancellationToken.None);
+        var text = await t.TranscribeAsync(samples, "fr", true, null, CancellationToken.None);
         Console.WriteLine($"Traduction : {text}");
         Assert.Contains("table", text.ToLowerInvariant());
     }
@@ -48,7 +48,7 @@ public class IntegrationTests
         await t.LoadAsync(WhisperModel.Parakeet, new ModelStore(Path.Combine(Path.GetTempPath(), "wk-models")));
         var sw = System.Diagnostics.Stopwatch.StartNew();
         // La traduction demandée est ignorée : Parakeet transcrit dans la langue parlée.
-        var text = await t.TranscribeAsync(samples, "fr", true, CancellationToken.None);
+        var text = await t.TranscribeAsync(samples, "fr", true, null, CancellationToken.None);
         Console.WriteLine($"Parakeet ({sw.Elapsed.TotalSeconds:F2} s) : {text}");
         Assert.Contains("budget", TextCleaner.Clean(text).ToLowerInvariant());
     }

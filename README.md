@@ -35,6 +35,7 @@ No account, no subscription, no audio ever leaves your computer.
 - **Live indicator** — a small floating pill with waves that follow your voice, a timer while listening and a distinct state while transcribing.
 - **Multiple models** — switch between NVIDIA's `Parakeet` (default: fastest, 25 European languages, no translation) and Whisper's `large-v3-turbo`, `large-v3`, `small` and `base` (any language, translation to English) from the settings, downloads included.
 - **Speak any language, get English text** — turn on **Translate to English** and WisperKit writes your words in English, whatever language you speak (French, Spanish, German… all the [languages Whisper understands](https://github.com/openai/whisper#available-models-and-languages)). Leave it off and the text stays in the language you spoke, detected automatically.
+- **Your vocabulary** — teach WisperKit the names, acronyms and jargon it should spell your way (`KQL`), and fix what it keeps mishearing (`edr -> EDR`).
 - **Clipboard-free mode** — optionally types the text key by key so your clipboard is never touched (pasted text is also flagged so clipboard managers skip it).
 - **English and French interface** — switch instantly in the settings.
 - **Updates itself** — a daily check, one click to install, signed and verified.
@@ -110,7 +111,7 @@ WisperKit lives in the notification area (click the icon for the menu). No Acces
 | Push-to-talk | **Settings → Keyboard → Mode → Hold** |
 | Copy the last dictation | WisperKit menu → **Last dictation** |
 
-Settings cover the interface language (English or French), auto-insert, clipboard-free typing, clipboard restore, dictation language (auto-detect by default, or forced English/French), translation to English, sounds, the on-screen indicator, launch at login and updates.
+Settings cover the interface language (English or French), the microphone, your vocabulary, auto-insert, clipboard-free typing, clipboard restore, dictation language (auto-detect by default, or forced English/French), translation to English, sounds, the on-screen indicator, launch at login and updates.
 
 ### Models
 
@@ -282,6 +283,8 @@ Site : [wisperkit.eldriic.com](https://wisperkit.eldriic.com).
 **Mises à jour** : WisperKit vérifie une fois par jour s'il existe une nouvelle version (requête vers GitHub, rien d'autre n'est envoyé ; désactivable dans **Réglages → Général → Mises à jour** sur Mac, **Réglages → À propos** sur Windows) et propose de l'installer depuis son menu. La mise à jour est signée et vérifiée avant installation.
 
 **Traduction** : active **Traduire en anglais** et parle dans ta langue, le texte s'écrit directement en anglais. Option désactivée, le texte reste dans la langue parlée (détectée automatiquement).
+
+**Vocabulaire** : dans **Réglages → Vocabulaire**, un mot par ligne (`KQL`) pour qu'il soit toujours écrit ainsi, ou un remplacement (`edr -> EDR`) pour corriger ce que le modèle entend mal. Le micro se choisit dans **Réglages → Général**.
 
 **Windows** : télécharge [`WisperKit-Setup-x64.exe`](https://github.com/eldriic/WisperKit/releases/latest/download/WisperKit-Setup-x64.exe) (ou [`-arm64`](https://github.com/eldriic/WisperKit/releases/latest/download/WisperKit-Setup-arm64.exe) sur un PC Snapdragon), lance-le (sans droits administrateur, ou pour tous les utilisateurs au choix), puis si SmartScreen s'affiche : **Informations complémentaires → Exécuter quand même**. L'installeur n'étant pas encore signé, Edge ou Chrome peuvent retenir le téléchargement : ouvre la liste des téléchargements (<kbd>Ctrl</kbd> <kbd>J</kbd>) et choisis **Conserver**. Raccourci par défaut : <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>D</kbd>.
 

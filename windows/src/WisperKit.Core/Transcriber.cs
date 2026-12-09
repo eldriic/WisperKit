@@ -62,7 +62,8 @@ public sealed class Transcriber : ITranscriber, IDisposable
         }
     }
 
-    public async Task<string> TranscribeAsync(float[] samples, string language, bool translate, CancellationToken cancellationToken)
+    public async Task<string> TranscribeAsync(float[] samples, string language, bool translate, string? prompt,
+                                              CancellationToken cancellationToken)
     {
         await _gate.WaitAsync(cancellationToken);
         try
@@ -84,6 +85,7 @@ public sealed class Transcriber : ITranscriber, IDisposable
             var builder = factory.CreateBuilder();
             builder = plan.Language is null ? builder.WithLanguageDetection() : builder.WithLanguage(plan.Language);
             if (plan.TranslateTask) builder = builder.WithTranslate();
+            if (prompt is not null) builder = builder.WithPrompt(prompt);
             using var guarded = _guard?.Enter();
             await using var processor = builder.Build();
             var parts = new List<string>();

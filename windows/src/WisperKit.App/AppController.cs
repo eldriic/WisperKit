@@ -14,6 +14,7 @@ internal sealed class AppController : IDisposable
 {
     private readonly Dispatcher _ui = Dispatcher.CurrentDispatcher;
     private readonly Transcriber _transcriber;
+    private readonly AudioRecorder _recorder = new();
     private readonly GlobalHotkey _hotkey;
     private readonly RecordingHud _hud;
     private bool _askedAboutMic;
@@ -55,7 +56,7 @@ internal sealed class AppController : IDisposable
         }
         _transcriber = new Transcriber(Settings.UseGpu, GpuGuard.Default);
 
-        Dictation = new DictationController(new AudioRecorder(), _transcriber, new TextInserter());
+        Dictation = new DictationController(_recorder, _transcriber, new TextInserter());
         ApplySettings();
         Dictation.StateChanged += () => Changed?.Invoke();
         Dictation.EventRaised += Handle;
@@ -109,6 +110,8 @@ internal sealed class AppController : IDisposable
         Dictation.AutoInsert = Settings.AutoInsert;
         Dictation.InsertionMethod = Settings.NeverUseClipboard ? InsertionMethod.Type : InsertionMethod.Paste;
         Dictation.RestoreClipboard = Settings.RestoreClipboard;
+        Dictation.Vocabulary = new Vocabulary(Settings.Vocabulary);
+        _recorder.DeviceName = Settings.Microphone;
         Sounds.Enabled = Settings.Sounds;
         if (Language != Settings.InterfaceLanguage) SetLanguage(Settings.InterfaceLanguage);
     }
@@ -116,6 +119,14 @@ internal sealed class AppController : IDisposable
     private void Save()
     {
         try { Settings.Save(); } catch (Exception e) { DiagnosticLog.Write($"enregistrement des réglages impossible : {e.Message}"); }
+    }
+
+    /// <summary>Saisie du vocabulaire : enregistré à chaque frappe, sans reconstruire la fenêtre (le champ garde le focus).</summary>
+    public void SetVocabulary(string text)
+    {
+        Settings.Vocabulary = text;
+        Dictation.Vocabulary = new Vocabulary(text);
+        Save();
     }
 
     public void SetShortcut(Shortcut shortcut)

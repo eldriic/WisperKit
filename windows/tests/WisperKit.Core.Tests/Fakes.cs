@@ -18,9 +18,13 @@ sealed class FakeTranscriber : ITranscriber
     public Exception? Error;
     public TimeSpan Delay = TimeSpan.Zero;
     public bool? LastTranslate;
-    public async Task<string> TranscribeAsync(float[] samples, string language, bool translate, CancellationToken ct)
+    public readonly List<int> SampleCounts = [];
+    public readonly List<string?> Prompts = [];
+    public async Task<string> TranscribeAsync(float[] samples, string language, bool translate, string? prompt, CancellationToken ct)
     {
         LastTranslate = translate;
+        SampleCounts.Add(samples.Length);
+        Prompts.Add(prompt);
         await Task.Delay(Delay, ct);
         if (Error is not null) throw Error;
         return Text;

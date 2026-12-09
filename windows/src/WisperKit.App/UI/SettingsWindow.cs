@@ -10,7 +10,7 @@ using static WisperKit.Core.Localizer;
 
 namespace WisperKit.App.UI;
 
-internal enum SettingsPage { General, Model, Keyboard, About }
+internal enum SettingsPage { General, Vocabulary, Model, Keyboard, About }
 
 /// <summary>Fenêtre Réglages : barre latérale + pages (même DA que la version macOS).</summary>
 internal sealed class SettingsWindow : Window
@@ -76,6 +76,7 @@ internal sealed class SettingsWindow : Window
         foreach (var (page, glyph, title) in new[]
                  {
                      (SettingsPage.General, "", L("General")),
+                     (SettingsPage.Vocabulary, "", L("Vocabulary")),
                      (SettingsPage.Model, "", L("Model")),
                      (SettingsPage.Keyboard, "", L("Keyboard")),
                      (SettingsPage.About, "", L("About")),
@@ -87,6 +88,7 @@ internal sealed class SettingsWindow : Window
         switch (_page)
         {
             case SettingsPage.General: General(body); break;
+            case SettingsPage.Vocabulary: Vocabulary(body); break;
             case SettingsPage.Model: Model(body); break;
             case SettingsPage.Keyboard: Keyboard(body); break;
             case SettingsPage.About: About(body); break;
@@ -97,6 +99,7 @@ internal sealed class SettingsWindow : Window
     private static string PageTitle(SettingsPage p) => p switch
     {
         SettingsPage.General => L("General"),
+        SettingsPage.Vocabulary => L("Vocabulary"),
         SettingsPage.Model => L("Model"),
         SettingsPage.Keyboard => L("Keyboard"),
         _ => L("About"),
@@ -134,7 +137,15 @@ internal sealed class SettingsWindow : Window
                     v => _app.Update(x => x.InterfaceLanguage = v)))));
 
         body.Children.Add(Theme.SectionTitle(L("Dictation")));
+        // Micro par défaut, puis les micros branchés ; un micro choisi mais débranché reste affiché.
+        var microphones = new List<(string, string)> { ("", L("System default")) };
+        microphones.AddRange(AudioRecorder.InputNames().Select(n => (n, n)));
+        if (s.Microphone is { } chosen && microphones.All(m => m.Item1 != chosen))
+            microphones.Add((chosen, L("Disconnected microphone")));
         body.Children.Add(Theme.Card(
+            Theme.Row(L("Microphone"), L("Pick a built-in mic to keep Bluetooth headphones in high quality."),
+                Theme.PillMenu(s.Microphone ?? "", microphones,
+                    v => _app.Update(x => x.Microphone = v.Length == 0 ? null : v))),
             Theme.Row(L("Insert automatically"), L("Writes the text into the frontmost app as soon as it is transcribed."),
                 new Switch(s.AutoInsert, v => _app.Update(x => x.AutoInsert = v))),
             Theme.Row(L("Never use the clipboard"), L("Types the text key by key instead of pasting it. A bit slower; your clipboard is never touched."),
@@ -159,6 +170,67 @@ internal sealed class SettingsWindow : Window
         body.Children.Add(Theme.Card(
             Theme.Row(L("Start with Windows"), L("WisperKit opens when you sign in."),
                 new Switch(_app.StartWithWindows, v => _app.StartWithWindows = v))));
+    }
+
+    // ---- Vocabulaire ----
+
+    private void Vocabulary(StackPanel body)
+    {
+        body.Children.Add(WithMargin(Theme.Label(L("Names, acronyms and jargon WisperKit should get right. One per line."), 12.5, Theme.Secondary),
+                                     new Thickness(0, 0, 0, 16)));
+        body.Children.Add(Theme.SectionTitle(L("Your words")));
+        var editor = new TextBox
+        {
+            Text = _app.Settings.Vocabulary,
+            AcceptsReturn = true,
+            TextWrapping = TextWrapping.NoWrap,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
+            Height = 190,
+            FontFamily = new FontFamily("Cascadia Mono, Consolas"),
+            FontSize = 13,
+            Foreground = Theme.Text,
+            Background = Brushes.Transparent,
+            CaretBrush = Theme.Text,
+            BorderThickness = new Thickness(0),
+            SpellCheck = { IsEnabled = false },
+        };
+        var placeholder = Theme.Label("KQL\nSentinel\ncool elle -> KQL\nedr -> EDR", 13, Theme.Secondary);
+        placeholder.FontFamily = editor.FontFamily;
+        placeholder.Opacity = 0.6;
+        placeholder.IsHitTestVisible = false;
+        placeholder.Margin = new Thickness(2, 1, 0, 0);
+        placeholder.Visibility = editor.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
+        editor.TextChanged += (_, _) =>
+        {
+            placeholder.Visibility = editor.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
+            _app.SetVocabulary(editor.Text);
+        };
+        var layered = new Grid();
+        layered.Children.Add(placeholder);
+        layered.Children.Add(editor);
+        body.Children.Add(new Border
+        {
+            BorderBrush = Theme.Stroke,
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(14),
+            Padding = new Thickness(12),
+            Child = layered,
+            Margin = new Thickness(0, 0, 0, 18),
+        });
+
+        body.Children.Add(Theme.SectionTitle(L("How it works")));
+        TextBlock Example(string text)
+        {
+            var label = Theme.Label(text, 12);
+            label.FontFamily = editor.FontFamily;
+            return label;
+        }
+        body.Children.Add(Theme.Card(
+            Theme.Row(L("A word"), L("Written with exactly this spelling and capitalization. Whisper models also listen for it."),
+                Example("KQL")),
+            Theme.Row(L("A replacement"), L("What the model writes, an arrow, then what you want. Leave the right side empty to delete a word."),
+                Example("edr -> EDR"))));
     }
 
     // ---- Modèle ----

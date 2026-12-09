@@ -28,6 +28,8 @@ public final class DictationController {
     public var restoreClipboard = true
     /// Dictées plus courtes ignorées (appui accidentel).
     public var minimumDuration: Double = 0.3
+    /// Mots et remplacements personnels.
+    public var vocabulary = Vocabulary()
 
     /// Notifié à chaque transition (sons, icône…).
     public var onEvent: ((Event) -> Void)?
@@ -75,11 +77,27 @@ public final class DictationController {
             onEvent?(.cancelled)
             return
         }
+        let speech: [Float]
+        switch SpeechTrimmer.trim(samples) {
+        case .silent:
+            DiagnosticLog.write(String(format: "aucune voix détectée (%.1f s) : rien à transcrire",
+                                       Double(samples.count) / AudioRecorder.sampleRate))
+            state = .idle
+            onEvent?(.cancelled)
+            return
+        case .speech(let kept):
+            speech = kept
+            if kept.count < samples.count {
+                DiagnosticLog.write(String(format: "silences retirés : %.1f s → %.1f s",
+                                           Double(samples.count) / AudioRecorder.sampleRate,
+                                           Double(kept.count) / AudioRecorder.sampleRate))
+            }
+        }
         state = .transcribing
-        let lang = language, translate = translateToEnglish
+        let lang = language, translate = translateToEnglish, prompt = vocabulary.prompt
         task = Task { [transcriber] in
             do {
-                let raw = try await transcriber.transcribe(samples, language: lang, translate: translate)
+                let raw = try await transcriber.transcribe(speech, language: lang, translate: translate, prompt: prompt)
                 self.finish(raw)
             } catch is CancellationError {
                 self.state = .idle
@@ -116,7 +134,8 @@ public final class DictationController {
 
     private func finish(_ raw: String) {
         guard state == .transcribing else { return } // annulé entre-temps
-        let text = TextCleaner.clean(raw)
+        let cleaned = TextCleaner.clean(raw)
+        let text = vocabulary.isPromptEcho(cleaned) ? "" : vocabulary.apply(to: cleaned)
         state = .idle
         task = nil
         guard !text.isEmpty else {

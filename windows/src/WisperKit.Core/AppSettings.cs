@@ -20,6 +20,10 @@ public sealed class AppSettings
     public bool ShowIndicator { get; set; } = true;
     public TriggerMode Mode { get; set; } = TriggerMode.Toggle;
     public bool EscapeCancels { get; set; } = true;
+    /// <summary>Vocabulaire personnel, une entrée par ligne (voir <see cref="Core.Vocabulary"/>).</summary>
+    public string Vocabulary { get; set; } = "";
+    /// <summary>Nom du micro (WaveIn) ; null = micro par défaut de Windows.</summary>
+    public string? Microphone { get; set; }
     /// <summary>Raccourci au format « Ctrl+Alt+D ».</summary>
     public string Shortcut { get; set; } = "Ctrl+Alt+D";
     public bool Onboarded { get; set; }

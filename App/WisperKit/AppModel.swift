@@ -41,6 +41,7 @@ final class AppModel {
     let dictation: DictationController
     let updater: Updater
     private let transcriber = Transcriber()
+    private let recorder = AudioRecorder()
     private let defaults = UserDefaults.standard
     @ObservationIgnored private lazy var hud = RecordingHUD(dictation: dictation)
     /// Coupe les sons sans toucher au réglage persisté (autotest).
@@ -85,6 +86,14 @@ final class AppModel {
     var translateToEnglish: Bool {
         didSet { defaults.set(translateToEnglish, forKey: "translateToEnglish"); dictation.translateToEnglish = translateToEnglish }
     }
+    /// Vocabulaire personnel, une entrée par ligne (voir `Vocabulary`).
+    var vocabulary: String {
+        didSet { defaults.set(vocabulary, forKey: "vocabulary"); dictation.vocabulary = Vocabulary(vocabulary) }
+    }
+    /// UID CoreAudio du micro ; vide = micro par défaut du système.
+    var microphoneUID: String {
+        didSet { defaults.set(microphoneUID, forKey: "microphoneUID"); recorder.deviceUID = microphoneUID.isEmpty ? nil : microphoneUID }
+    }
 
     var launchAtLogin: Bool {
         get { _ = launchTick; return SMAppService.mainApp.status == .enabled }
@@ -112,7 +121,7 @@ final class AppModel {
             "modelID": WhisperModel.default.id, "language": "auto", "autoPaste": true,
             "restoreClipboard": true, "sounds": true, "mode": TriggerMode.toggle.rawValue, "escapeCancels": true,
             "neverUseClipboard": false,
-            "showHUD": true, "translateToEnglish": false,
+            "showHUD": true, "translateToEnglish": false, "vocabulary": "", "microphoneUID": "",
         ])
         modelID = defaults.string(forKey: "modelID") ?? WhisperModel.default.id
         language = defaults.string(forKey: "language") ?? "auto"
@@ -127,15 +136,19 @@ final class AppModel {
         isFirstLaunch = !defaults.bool(forKey: "onboarded") || args.contains("--first-launch")
         showHUD = defaults.bool(forKey: "showHUD")
         translateToEnglish = defaults.bool(forKey: "translateToEnglish")
+        vocabulary = defaults.string(forKey: "vocabulary") ?? ""
+        microphoneUID = defaults.string(forKey: "microphoneUID") ?? ""
 
         // Pas de vérification de mise à jour dans les modes Debug (captures, autotest, icône).
         updater = Updater(enabled: !args.contains("--snapshots") && !args.contains("--selftest") && !args.contains("--icon"))
-        dictation = DictationController(recorder: AudioRecorder(), transcriber: transcriber, output: TextInserter())
+        dictation = DictationController(recorder: recorder, transcriber: transcriber, output: TextInserter())
         dictation.language = language
         dictation.translateToEnglish = translateToEnglish
         dictation.autoPaste = autoPaste
         dictation.restoreClipboard = restoreClipboard
         dictation.insertionMethod = neverUseClipboard ? .type : .paste
+        dictation.vocabulary = Vocabulary(vocabulary)
+        recorder.deviceUID = microphoneUID.isEmpty ? nil : microphoneUID
         dictation.onEvent = { [weak self] in self?.handle($0) }
 
         refreshInstalled()

@@ -15,7 +15,8 @@ public interface ITranscriber
 {
     /// <param name="language">Code ISO ou "auto".</param>
     /// <param name="translate">Produire du texte anglais quelle que soit la langue parlée.</param>
-    Task<string> TranscribeAsync(float[] samples, string language, bool translate, CancellationToken cancellationToken);
+    /// <param name="prompt">Mots du vocabulaire personnel, amorce de Whisper (ignorée par Parakeet).</param>
+    Task<string> TranscribeAsync(float[] samples, string language, bool translate, string? prompt, CancellationToken cancellationToken);
 }
 
 /// <summary>Comment décoder : transcrire dans la langue parlée, ou traduire en anglais (même règle que macOS).</summary>

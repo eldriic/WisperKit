@@ -139,3 +139,14 @@
 "Welcome screens" = "Écrans d'accueil";
 "WisperKit lives in the menu bar." = "WisperKit se trouve dans la barre des menus.";
 "Your voice never leaves your Mac." = "Ta voix ne quitte jamais ton Mac.";
+"Vocabulary" = "Vocabulaire";
+"Names, acronyms and jargon WisperKit should get right. One per line." = "Noms, sigles et jargon que WisperKit doit écrire correctement. Un par ligne.";
+"Your words" = "Tes mots";
+"How it works" = "Comment ça marche";
+"A word" = "Un mot";
+"Written with exactly this spelling and capitalization. Whisper models also listen for it." = "Écrit avec exactement cette orthographe et ces majuscules. Les modèles Whisper y prêtent aussi l'oreille.";
+"A replacement" = "Un remplacement";
+"What the model writes, an arrow, then what you want. Leave the right side empty to delete a word." = "Ce que le modèle écrit, une flèche, puis ce que tu veux. Laisse la droite vide pour supprimer un mot.";
+"System default" = "Celui du système";
+"Disconnected microphone" = "Micro débranché";
+"Pick a built-in mic to keep Bluetooth headphones in high quality." = "Choisis un micro intégré pour garder un casque Bluetooth en haute qualité.";
