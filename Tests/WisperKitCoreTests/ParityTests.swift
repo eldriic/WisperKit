@@ -33,6 +33,13 @@ struct Parity: Decodable, Sendable {
         var isEcho: Bool
         var testDescription: String { input.debugDescription }
     }
+    struct LanguageCase: Decodable, Sendable, CustomTestStringConvertible {
+        var requested: String?
+        var supported: [String]
+        var system: String?
+        var expected: String
+        var testDescription: String { "\(requested ?? "auto") / \(system ?? "-")" }
+    }
     struct EntriesCase: Decodable, Sendable, CustomTestStringConvertible {
         struct Row: Decodable, Sendable {
             var heard: String
@@ -87,6 +94,7 @@ struct Parity: Decodable, Sendable {
     var promptEcho: [EchoCase]
     var vocabularyEntries: [EntriesCase]
     var speechTrimmer: [TrimCase]
+    var explicitLanguage: [LanguageCase]
 
     static let cases: Parity = {
         let url = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
@@ -113,6 +121,11 @@ struct Parity: Decodable, Sendable {
     @Test(arguments: Parity.cases.vocabulary)
     func vocabulary(_ c: Parity.VocabularyCase) {
         #expect(Vocabulary(c.vocabulary).apply(to: c.input) == c.expected)
+    }
+
+    @Test(arguments: Parity.cases.explicitLanguage)
+    func explicitLanguage(_ c: Parity.LanguageCase) {
+        #expect(ExplicitLanguage.resolve(c.requested, supported: c.supported, system: c.system) == c.expected)
     }
 
     @Test(arguments: Parity.cases.vocabularyPrompt)

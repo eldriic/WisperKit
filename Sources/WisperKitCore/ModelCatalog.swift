@@ -7,6 +7,10 @@ public enum ModelEngine: Sendable {
     case whisper
     /// FluidAudio : Parakeet TDT (dépôt FluidInference/parakeet-ultra-coreml).
     case parakeet
+    /// FluidAudio : Cohere Transcribe 2.0 Nano (dépôt FluidInference/cohere-transcribe-2.0-nano-coreml, q8).
+    case cohere
+    /// FluidAudio : NVIDIA Canary 1B v2 (dépôt FluidInference/canary-1b-v2-coreml, int4).
+    case canary
 }
 
 /// Modèles proposés dans les réglages.
@@ -17,11 +21,24 @@ public struct WhisperModel: Identifiable, Hashable, Sendable {
     public let size: String
     public var engine: ModelEngine = .whisper
 
-    /// Seul Whisper sait traduire vers l'anglais ; Parakeet transcrit toujours dans la langue parlée.
-    public var canTranslate: Bool { engine == .whisper }
+    /// Whisper et Canary savent traduire vers l'anglais ; Parakeet et Cohere transcrivent toujours
+    /// dans la langue parlée.
+    public var canTranslate: Bool { engine == .whisper || engine == .canary }
+
+    /// Langues d'un modèle qui ne détecte pas la langue parlée (Canary) : il faut lui en imposer une,
+    /// voir `ExplicitLanguage`. nil = le modèle détecte la langue lui-même.
+    public var explicitLanguages: [String]? {
+        engine == .canary ? CanaryLanguage.allCases.map(\.rawValue) : nil
+    }
 
     public static let turbo = WhisperModel(id: "openai_whisper-large-v3-v20240930_turbo", title: "large-v3-turbo",
                                            detail: "Best accuracy / speed trade-off", size: "1.6 GB")
+    /// Même modèle compressé par Argmax (poids quantifiés) : précision quasi identique, un tiers de la taille.
+    /// L'id contient « turbo » : `DecodingPlan` lui applique la même règle de traduction.
+    public static let turboCompact = WhisperModel(id: "openai_whisper-large-v3-v20240930_turbo_632MB",
+                                                  title: "large-v3-turbo compact",
+                                                  detail: "Nearly the same accuracy as turbo, a third of the size",
+                                                  size: "632 MB")
     public static let large = WhisperModel(id: "openai_whisper-large-v3", title: "large-v3",
                                            detail: "Most accurate, slower", size: "3 GB")
     public static let small = WhisperModel(id: "openai_whisper-small", title: "small",
@@ -33,7 +50,18 @@ public struct WhisperModel: Identifiable, Hashable, Sendable {
                                               detail: "Fastest, 25 European languages, no translation",
                                               size: "630 MB", engine: .parakeet)
 
-    public static let all: [WhisperModel] = [.parakeet, .turbo, .large, .small, .base]
+    /// Cohere Transcribe 2.0 Nano (450M), 14 langues, détection de la langue, pas de traduction.
+    /// Windows exécute le même modèle (export sherpa-onnx).
+    public static let cohere = WhisperModel(id: "cohere-transcribe-2.0-nano", title: "Cohere Transcribe",
+                                            detail: "Very accurate, 14 languages, no translation",
+                                            size: "530 MB", engine: .cohere)
+    /// NVIDIA Canary 1B v2 (int4, bêta dans FluidAudio), 25 langues européennes, traduit vers l'anglais.
+    /// Windows exécute Canary 180M Flash (4 langues), seule version exportée pour sherpa-onnx.
+    public static let canary = WhisperModel(id: "canary-1b-v2", title: "Canary",
+                                            detail: "25 European languages, translates to English",
+                                            size: "600 MB", engine: .canary)
+
+    public static let all: [WhisperModel] = [.parakeet, .cohere, .canary, .turbo, .turboCompact, .large, .small, .base]
     public static let `default` = WhisperModel.parakeet
 
     public static func named(_ id: String) -> WhisperModel {
@@ -55,9 +83,19 @@ public enum ModelStore {
             base.appending(path: "models/argmaxinc/whisperkit-coreml/\(model.id)", directoryHint: .isDirectory)
         case .parakeet:
             // Nom de dossier imposé par FluidAudio (« parakeet-ultra ») : on le lui demande plutôt que de le recopier.
-            base.appending(path: "models/FluidInference", directoryHint: .isDirectory)
-                .appending(path: AsrModels.defaultCacheDirectory(for: .ultra).lastPathComponent, directoryHint: .isDirectory)
+            fluidFolder(base).appending(path: AsrModels.defaultCacheDirectory(for: .ultra).lastPathComponent,
+                                        directoryHint: .isDirectory)
+        case .cohere:
+            // ModelHub range chaque dépôt sous son `folderName` (ex. « cohere-transcribe-2.0-nano/q8 »).
+            fluidFolder(base).appending(path: Repo.cohereTranscribe2NanoCoreml.folderName, directoryHint: .isDirectory)
+        case .canary:
+            fluidFolder(base).appending(path: Repo.canary1bV2.folderName, directoryHint: .isDirectory)
         }
+    }
+
+    /// Racine des modèles FluidAudio.
+    static func fluidFolder(_ base: URL) -> URL {
+        base.appending(path: "models/FluidInference", directoryHint: .isDirectory)
     }
 
     /// Fichier écrit une fois le téléchargement terminé : un dossier partiel

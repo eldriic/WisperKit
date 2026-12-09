@@ -54,6 +54,44 @@ public class IntegrationTests
     }
 }
 
+/// <summary>Cohere Transcribe 2.0 Nano (export sherpa-onnx communautaire, ~690 Mo) et Canary 180M Flash (~210 Mo) :
+/// WK_INTEGRATION=1 dotnet test --filter "Cohere|Canary"</summary>
+public class SherpaModelIntegrationTests
+{
+    [Fact]
+    public async Task CohereTranscribesFrenchSpeech()
+    {
+        if (Environment.GetEnvironmentVariable("WK_INTEGRATION") != "1") return;
+        var samples = await Speech.SynthesizeFrenchAsync("Bonjour, je veux créer une application de budget.");
+        if (samples is null) return;
+
+        using var t = new Transcriber(useGpu: false);
+        await t.LoadAsync(WhisperModel.Cohere, new ModelStore(Path.Combine(Path.GetTempPath(), "wk-models")));
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        var text = await t.TranscribeAsync(samples, "fr", true, null, CancellationToken.None);
+        Console.WriteLine($"Cohere ({sw.Elapsed.TotalSeconds:F2} s) : {text}");
+        Assert.Contains("budget", TextCleaner.Clean(text).ToLowerInvariant());
+    }
+
+    [Fact]
+    public async Task CanaryTranscribesAndTranslatesFrenchSpeech()
+    {
+        if (Environment.GetEnvironmentVariable("WK_INTEGRATION") != "1") return;
+        var samples = await Speech.SynthesizeFrenchAsync("Bonjour, je voudrais réserver une table pour ce soir.");
+        if (samples is null) return;
+
+        using var t = new Transcriber(useGpu: false);
+        await t.LoadAsync(WhisperModel.Canary, new ModelStore(Path.Combine(Path.GetTempPath(), "wk-models")));
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        var text = await t.TranscribeAsync(samples, "fr", false, null, CancellationToken.None);
+        Console.WriteLine($"Canary ({sw.Elapsed.TotalSeconds:F2} s) : {text}");
+        Assert.Contains("réserver", text.ToLowerInvariant());
+        var english = await t.TranscribeAsync(samples, "fr", true, null, CancellationToken.None);
+        Console.WriteLine($"Canary, traduction : {english}");
+        Assert.Contains("table", english.ToLowerInvariant());
+    }
+}
+
 /// <summary>Voix de synthèse en échantillons 16 kHz mono (null si aucune voix française n'est disponible).</summary>
 internal static class Speech
 {

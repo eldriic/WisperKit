@@ -61,6 +61,22 @@ public class ParityTests
         return data;
     }
 
+    public static TheoryData<int> LanguageCases()
+    {
+        var data = new TheoryData<int>();
+        for (var i = 0; i < Cases("explicitLanguage").Count(); i++) data.Add(i);
+        return data;
+    }
+
+    [Theory, MemberData(nameof(LanguageCases))]
+    public void ExplicitLanguageMatches(int index)
+    {
+        var c = Cases("explicitLanguage").ElementAt(index);
+        var supported = c.GetProperty("supported").EnumerateArray().Select(e => e.GetString()!).ToList();
+        Assert.Equal(c.GetProperty("expected").GetString(),
+                     ExplicitLanguage.Resolve(OptString(c, "requested"), supported, OptString(c, "system")));
+    }
+
     public static TheoryData<string> TrimCases()
     {
         var data = new TheoryData<string>();

@@ -35,6 +35,22 @@ public readonly record struct DecodingPlan(bool TranslateTask, string? Language)
     }
 }
 
+/// <summary>Langue imposée à un modèle qui ne détecte pas la langue parlée (Canary, Cohere ; même règle que macOS).</summary>
+public static class ExplicitLanguage
+{
+    /// <summary>La langue demandée si le modèle la connaît, sinon celle du système, sinon l'anglais.
+    /// <paramref name="requested"/> null = réglage « Auto ».</summary>
+    public static string Resolve(string? requested, IReadOnlyList<string> supported, string? system)
+    {
+        if (requested is not null && supported.Contains(requested)) return requested;
+        if (system is not null && supported.Contains(system)) return system;
+        return "en";
+    }
+
+    /// <summary>Langue d'affichage de Windows (code ISO 639-1, ex. « fr »).</summary>
+    public static string System => global::System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
+}
+
 /// <summary>Façon d'écrire le texte dans l'application active.</summary>
 public enum InsertionMethod
 {

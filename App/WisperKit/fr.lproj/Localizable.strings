@@ -5,6 +5,9 @@
 "3 GB" = "3 Go";
 "480 MB" = "480 Mo";
 "630 MB" = "630 Mo";
+"632 MB" = "632 Mo";
+"530 MB" = "530 Mo";
+"600 MB" = "600 Mo";
 "A chime when listening starts and ends." = "Signal au début et à la fin de l'écoute.";
 "Accessibility" = "Accessibilité";
 "Accessibility required to type the text" = "Accessibilité requise pour taper le texte";
@@ -46,7 +49,7 @@
 "Never use the clipboard" = "Ne jamais utiliser le presse-papiers";
 "No microphone available." = "Aucun micro disponible.";
 "No model" = "Aucun modèle";
-"Not available with Parakeet. Choose a Whisper model to translate." = "Indisponible avec Parakeet. Choisis un modèle Whisper pour traduire.";
+"Not available with %@. Choose Canary or a Whisper model to translate." = "Indisponible avec %@. Choisis Canary ou un modèle Whisper pour traduire.";
 "On-screen indicator" = "Indicateur à l'écran";
 "Open at login" = "Ouvrir à la connexion";
 "Open Settings" = "Ouvrir les Réglages";
@@ -58,6 +61,9 @@
 "Ready · %@" = "Prêt · %@";
 "Restore clipboard" = "Restaurer le presse-papiers";
 "Retry" = "Réessayer";
+"Very accurate, 14 languages, no translation" = "Très précis, 14 langues, sans traduction";
+"25 European languages, translates to English" = "25 langues européennes, traduit en anglais";
+"Nearly the same accuracy as turbo, a third of the size" = "Presque aussi précis que turbo, trois fois plus léger";
 "Settings" = "Réglages";
 "Settings…" = "Réglages…";
 "Shortcut" = "Raccourci";

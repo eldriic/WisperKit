@@ -97,5 +97,13 @@
     { "name": "voice then silence",
       "segments": [{ "seconds": 0.5, "amplitude": 0.2 }, { "seconds": 1, "amplitude": 0.001 }],
       "expected": { "start": 0, "end": 12960 } }
+  ],
+  "_explicitLanguageComment": "Language forced on a model that can't detect it (Canary; Cohere on Windows). requested null = Auto.",
+  "explicitLanguage": [
+    { "requested": "fr", "supported": ["en", "fr", "de", "es"], "system": "de", "expected": "fr" },
+    { "requested": null, "supported": ["en", "fr", "de", "es"], "system": "fr", "expected": "fr" },
+    { "requested": "it", "supported": ["en", "fr", "de", "es"], "system": "es", "expected": "es" },
+    { "requested": null, "supported": ["en", "fr", "de", "es"], "system": "ja", "expected": "en" },
+    { "requested": null, "supported": ["en", "fr"], "system": null, "expected": "en" }
   ]
 }

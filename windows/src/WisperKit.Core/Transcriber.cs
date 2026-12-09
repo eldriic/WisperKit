@@ -4,14 +4,14 @@ using Whisper.net.LibraryLoader;
 
 namespace WisperKit.Core;
 
-/// <summary>Enveloppe Whisper.net (whisper.cpp) ou sherpa-onnx (Parakeet) : le modèle est chargé une fois
+/// <summary>Enveloppe Whisper.net (whisper.cpp) ou sherpa-onnx (Parakeet, Cohere, Canary) : le modèle est chargé une fois
 /// puis gardé en mémoire.</summary>
 public sealed class Transcriber : ITranscriber, IDisposable
 {
     private readonly SemaphoreSlim _gate = new(1, 1);
     private GpuGuard? _guard;
     private WhisperFactory? _factory;
-    private OfflineRecognizer? _parakeet;
+    private OfflineRecognizer? _sherpa;
 
     /// <param name="useGpu">Faux : processeur seulement (Vulkan ignoré). Fixé au premier chargement
     /// pour tout le processus : un changement demande de relancer l'app.</param>
@@ -37,13 +37,13 @@ public sealed class Transcriber : ITranscriber, IDisposable
         await _gate.WaitAsync(cancellationToken);
         try
         {
-            if (LoadedModel == model && (_factory is not null || _parakeet is not null)) return;
+            if (LoadedModel == model && (_factory is not null || _sherpa is not null)) return;
             Release();
             var path = await store.EnsureAsync(model, progress, cancellationToken);
-            if (model.Engine == ModelEngine.Parakeet)
+            if (model.Engine != ModelEngine.Whisper)
             {
-                // Processeur seulement (ONNX Runtime) : rapide en int8, sans dépendre du pilote graphique.
-                _parakeet = await Task.Run(() => new OfflineRecognizer(ParakeetConfig(path)), cancellationToken);
+                // Processeur seulement (ONNX Runtime) : rapide en int8/int4, sans dépendre du pilote graphique.
+                _sherpa = await Task.Run(() => new OfflineRecognizer(SherpaConfig(model, path)), cancellationToken);
                 LoadedModel = model;
                 return;
             }
@@ -68,20 +68,35 @@ public sealed class Transcriber : ITranscriber, IDisposable
         await _gate.WaitAsync(cancellationToken);
         try
         {
-            if (_parakeet is { } recognizer)
+            var plan = DecodingPlan.Make(language, translate, LoadedModel?.Id.Contains("turbo") ?? false,
+                                         LoadedModel?.CanTranslate ?? true);
+            if (_sherpa is { } recognizer)
             {
-                // Parakeet détecte la langue lui-même et ne traduit pas : langue et traduction sont ignorées.
+                var model = LoadedModel!;
                 return await Task.Run(() =>
                 {
                     using var stream = recognizer.CreateStream();
+                    // Parakeet détecte la langue lui-même et ne traduit pas : langue et traduction sont ignorées.
+                    // Cohere et Canary ne la détectent pas : on impose celle du réglage, ou à défaut celle du système.
+                    if (model.ExplicitLanguages is { } supported)
+                    {
+                        var source = ExplicitLanguage.Resolve(plan.Language, supported, ExplicitLanguage.System);
+                        if (model.Engine == ModelEngine.Cohere)
+                        {
+                            stream.SetOption("language", source);
+                        }
+                        else
+                        {
+                            stream.SetOption("src_lang", source);
+                            stream.SetOption("tgt_lang", plan.TranslateTask ? "en" : source);
+                        }
+                    }
                     stream.AcceptWaveform(AudioFormat.SampleRate, samples);
                     recognizer.Decode(stream);
                     return stream.Result.Text;
                 }, cancellationToken);
             }
             var factory = _factory ?? throw new InvalidOperationException("The model is not loaded yet.");
-            var plan = DecodingPlan.Make(language, translate, LoadedModel?.Id.Contains("turbo") ?? false,
-                                         LoadedModel?.CanTranslate ?? true);
             var builder = factory.CreateBuilder();
             builder = plan.Language is null ? builder.WithLanguageDetection() : builder.WithLanguage(plan.Language);
             if (plan.TranslateTask) builder = builder.WithTranslate();
@@ -103,19 +118,38 @@ public sealed class Transcriber : ITranscriber, IDisposable
     {
         _factory?.Dispose();
         _factory = null;
-        _parakeet?.Dispose();
-        _parakeet = null;
+        _sherpa?.Dispose();
+        _sherpa = null;
         LoadedModel = null;
     }
 
-    internal static OfflineRecognizerConfig ParakeetConfig(string folder)
+    internal static OfflineRecognizerConfig SherpaConfig(WhisperModel model, string folder)
     {
         var config = new OfflineRecognizerConfig();
-        config.ModelConfig.Transducer.Encoder = Path.Combine(folder, "encoder.int8.onnx");
-        config.ModelConfig.Transducer.Decoder = Path.Combine(folder, "decoder.int8.onnx");
-        config.ModelConfig.Transducer.Joiner = Path.Combine(folder, "joiner.int8.onnx");
+        switch (model.Engine)
+        {
+            case ModelEngine.Parakeet:
+                config.ModelConfig.Transducer.Encoder = Path.Combine(folder, "encoder.int8.onnx");
+                config.ModelConfig.Transducer.Decoder = Path.Combine(folder, "decoder.int8.onnx");
+                config.ModelConfig.Transducer.Joiner = Path.Combine(folder, "joiner.int8.onnx");
+                config.ModelConfig.ModelType = "nemo_transducer";
+                break;
+            case ModelEngine.Cohere:
+                config.ModelConfig.CohereTranscribe.Encoder = Path.Combine(folder, "encoder.onnx");
+                config.ModelConfig.CohereTranscribe.Decoder = Path.Combine(folder, "decoder.onnx");
+                // Langue par défaut, remplacée à chaque dictée (option « language » du flux).
+                // UseItn : mode « clean », sans hésitations ni répétitions, comme sur macOS.
+                config.ModelConfig.CohereTranscribe.Language = "en";
+                config.ModelConfig.CohereTranscribe.UseItn = 1;
+                break;
+            case ModelEngine.Canary:
+                config.ModelConfig.Canary.Encoder = Path.Combine(folder, "encoder.int8.onnx");
+                config.ModelConfig.Canary.Decoder = Path.Combine(folder, "decoder.int8.onnx");
+                break;
+            default:
+                throw new ArgumentException($"{model.Id} is not a sherpa-onnx model.", nameof(model));
+        }
         config.ModelConfig.Tokens = Path.Combine(folder, "tokens.txt");
-        config.ModelConfig.ModelType = "nemo_transducer";
         config.ModelConfig.NumThreads = Math.Clamp(Environment.ProcessorCount / 2, 1, 8);
         config.ModelConfig.Provider = "cpu";
         config.DecodingMethod = "greedy_search";

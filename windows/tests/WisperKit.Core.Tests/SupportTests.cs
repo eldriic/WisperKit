@@ -77,9 +77,9 @@ public class ModelStoreTests
     }
 
     [Fact]
-    public void OnlyWhisperModelsTranslate()
+    public void OnlyWhisperAndCanaryTranslate()
     {
-        Assert.Equal([WhisperModel.Parakeet], WhisperModel.All.Where(m => !m.CanTranslate));
+        Assert.Equal([WhisperModel.Parakeet, WhisperModel.Cohere], WhisperModel.All.Where(m => !m.CanTranslate));
         Assert.Equal(WhisperModel.Parakeet, WhisperModel.Named("parakeet-v3-int8"));
     }
 
@@ -118,10 +118,24 @@ public class ModelStoreTests
     [Fact]
     public void ParakeetConfigPointsAtTheModelFolder()
     {
-        var config = Transcriber.ParakeetConfig("models");
+        var config = Transcriber.SherpaConfig(WhisperModel.Parakeet, "models");
         Assert.Equal(Path.Combine("models", "encoder.int8.onnx"), config.ModelConfig.Transducer.Encoder);
         Assert.Equal(Path.Combine("models", "tokens.txt"), config.ModelConfig.Tokens);
         Assert.Equal("nemo_transducer", config.ModelConfig.ModelType);
+    }
+
+    /// <summary>Chaque fichier référencé par la config sherpa-onnx doit faire partie du téléchargement.</summary>
+    [Fact]
+    public void CohereAndCanaryConfigsUseDownloadedFiles()
+    {
+        var cohere = Transcriber.SherpaConfig(WhisperModel.Cohere, "m").ModelConfig;
+        var canary = Transcriber.SherpaConfig(WhisperModel.Canary, "m").ModelConfig;
+        string[] used = [cohere.CohereTranscribe.Encoder, cohere.CohereTranscribe.Decoder, cohere.Tokens];
+        Assert.All(used, f => Assert.Contains(Path.GetFileName(f), WhisperModel.Cohere.Files.Select(x => x.Name)));
+        used = [canary.Canary.Encoder, canary.Canary.Decoder, canary.Tokens];
+        Assert.All(used, f => Assert.Contains(Path.GetFileName(f), WhisperModel.Canary.Files.Select(x => x.Name)));
+        Assert.All(WhisperModel.All.Where(m => m.Engine != ModelEngine.Whisper),
+                   m => Assert.StartsWith("https://huggingface.co/", m.FilesBase));
     }
 
     sealed class RecordingHandler : HttpMessageHandler

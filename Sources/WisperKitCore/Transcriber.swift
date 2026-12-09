@@ -27,6 +27,23 @@ public struct DecodingPlan: Equatable, Sendable {
     }
 }
 
+/// Langue imposée à un modèle qui ne détecte pas la langue parlée (Canary ; Cohere sous Windows).
+public enum ExplicitLanguage {
+    /// La langue demandée si le modèle la connaît, sinon celle du système, sinon l'anglais.
+    /// `requested` nil = réglage « Auto ».
+    public static func resolve(_ requested: String?, supported: [String], system: String?) -> String {
+        if let requested, supported.contains(requested) { return requested }
+        if let system, supported.contains(system) { return system }
+        return "en"
+    }
+
+    /// Langue préférée de l'utilisateur dans macOS (code ISO 639-1, ex. « fr »).
+    /// `Locale.current` donnerait la langue de l'app, limitée à ses traductions (en, fr).
+    public static var system: String? {
+        Locale.preferredLanguages.first.flatMap { Locale.Language(identifier: $0).languageCode?.identifier }
+    }
+}
+
 public enum TranscriberError: LocalizedError {
     case notLoaded
 
@@ -42,6 +59,8 @@ public enum TranscriberError: LocalizedError {
 public actor Transcriber: Transcribing {
     private var pipe: WhisperKit?
     private var parakeet: AsrManager?
+    private var cohere: (pipeline: CoherePipeline, models: CoherePipeline.LoadedModels)?
+    private var canary: CanaryModels?
     public private(set) var loadedModel: WhisperModel?
 
     public init() {}
@@ -49,7 +68,7 @@ public actor Transcriber: Transcribing {
     /// Télécharge le modèle si besoin (progression 0…1), puis le charge.
     public func load(_ model: WhisperModel, base: URL = ModelStore.baseURL,
                      progress: (@Sendable (Double) -> Void)? = nil) async throws {
-        if loadedModel == model, pipe != nil || parakeet != nil { return }
+        if loadedModel == model, pipe != nil || parakeet != nil || cohere != nil || canary != nil { return }
         unload()
         let folder = try await Self.download(model, base: base, progress: progress)
         switch model.engine {
@@ -63,6 +82,12 @@ public actor Transcriber: Transcribing {
             let manager = AsrManager()
             try await manager.loadModels(models)
             parakeet = manager
+        case .cohere:
+            let models = try await CoherePipeline.loadModels(encoderDir: folder, decoderDir: folder, vocabDir: folder,
+                                                             model: .transcribe2Nano)
+            cohere = (CoherePipeline(), models)
+        case .canary:
+            canary = try CanaryModels.load(from: folder, precision: .int4)
         }
         loadedModel = model
     }
@@ -86,6 +111,13 @@ public actor Transcriber: Transcribing {
                                                       version: .ultra) { p in
                     report(p.fractionCompleted)
                 }
+            case .cohere, .canary:
+                let repo: Repo = model.engine == .cohere ? .cohereTranscribe2NanoCoreml : .canary1bV2
+                let variant: String? = model.engine == .canary ? CanaryPrecision.int4.rawValue : nil
+                try await ModelHub.download(repo, to: ModelStore.fluidFolder(base), variant: variant) { p in
+                    report(p.fractionCompleted)
+                }
+                folder = ModelStore.folder(for: model, base: base)
             }
             ModelStore.markInstalled(model, base: base)
             return folder
@@ -95,6 +127,8 @@ public actor Transcriber: Transcribing {
     public func unload() {
         pipe = nil
         parakeet = nil
+        cohere = nil
+        canary = nil
         loadedModel = nil
     }
 
@@ -110,6 +144,21 @@ public actor Transcriber: Transcribing {
             // Non qualifié : `FluidAudio.Language` désigne la struct `FluidAudio`, pas le module.
             let hint = plan.language.flatMap(Language.init(rawValue:))
             return try await parakeet.transcribe(samples, decoderState: &state, language: hint).text
+        }
+        if let cohere {
+            // Cohere détecte la langue (nil) ou suit le réglage ; mode « clean » : sans hésitations ni répétitions.
+            let language = plan.language.flatMap(CohereAsrConfig.Language.init(rawValue:))
+            return try await cohere.pipeline.transcribeLong(audio: samples, models: cohere.models,
+                                                            language: language, transcriptMode: .clean).text
+        }
+        if let canary {
+            // Canary ne détecte pas la langue : on lui impose celle du réglage, ou à défaut celle du système.
+            let code = ExplicitLanguage.resolve(plan.language, supported: loadedModel?.explicitLanguages ?? [],
+                                                system: ExplicitLanguage.system)
+            let source = CanaryLanguage(rawValue: code) ?? .english
+            let manager = try CanaryManager(models: canary, source: source,
+                                            target: plan.translateTask ? .english : source)
+            return try await manager.transcribe(audio: samples)
         }
         guard let pipe else { throw TranscriberError.notLoaded }
         let auto = plan.language == nil

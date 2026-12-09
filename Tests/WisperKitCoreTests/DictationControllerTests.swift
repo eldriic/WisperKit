@@ -226,6 +226,45 @@ struct IntegrationTests {
         #expect(TextCleaner.clean(text).lowercased().contains("budget"))
     }
 
+    /// Cohere Transcribe 2.0 Nano (FluidAudio, ~530 Mo) : langue détectée (« auto »), pas de traduction.
+    @Test func cohereTranscribesFrenchSpeech() async throws {
+        let samples = try Self.speak("Bonjour, je veux créer une application de budget.")
+        let t = Transcriber()
+        try await t.load(.cohere)
+        let clock = ContinuousClock()
+        var text = ""
+        let elapsed = try await clock.measure { text = try await t.transcribe(samples, language: "auto", translate: true) }
+        print("Cohere (\(elapsed)): \(text)")
+        #expect(TextCleaner.clean(text).lowercased().contains("budget"))
+    }
+
+    /// Canary 1B v2 (FluidAudio, ~600 Mo) : transcription en français, puis traduction vers l'anglais.
+    @Test func canaryTranscribesAndTranslatesFrenchSpeech() async throws {
+        let samples = try Self.speak("Bonjour, je voudrais réserver une table pour ce soir.")
+        let t = Transcriber()
+        try await t.load(.canary)
+        let clock = ContinuousClock()
+        var text = ""
+        let elapsed = try await clock.measure { text = try await t.transcribe(samples, language: "fr", translate: false) }
+        print("Canary (\(elapsed)): \(text)")
+        #expect(text.lowercased().contains("réserver"))
+        let english = try await t.transcribe(samples, language: "fr", translate: true)
+        print("Canary, traduction : \(english)")
+        #expect(english.lowercased().contains("table") && english.lowercased().contains("tonight"))
+    }
+
+    /// Voix de synthèse française en échantillons 16 kHz mono.
+    static func speak(_ sentence: String) throws -> [Float] {
+        let dir = FileManager.default.temporaryDirectory.appending(path: "wk-say-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let wav = dir.appending(path: "phrase.wav")
+        let say = Process()
+        say.executableURL = URL(filePath: "/usr/bin/say")
+        say.arguments = ["-v", "Thomas", "-o", wav.path, "--data-format=LEF32@16000", sentence]
+        try say.run(); say.waitUntilExit()
+        return try readFloats(wav)
+    }
+
     static func readFloats(_ url: URL) throws -> [Float] {
         let data = try Data(contentsOf: url)
         // Cherche le bloc « data » du WAV et lit le PCM float32 qui suit.
@@ -322,9 +361,19 @@ struct IntegrationTests {
 }
 
 @Suite struct ModelCatalogTests {
-    @Test func onlyWhisperModelsTranslate() {
-        #expect(WhisperModel.all.filter { !$0.canTranslate } == [.parakeet])
+    @Test func onlyWhisperAndCanaryTranslate() {
+        #expect(WhisperModel.all.filter { !$0.canTranslate } == [.parakeet, .cohere])
+        #expect(WhisperModel.all.filter { $0.explicitLanguages != nil } == [.canary])
         #expect(WhisperModel.named("parakeet-ultra") == .parakeet)
+    }
+
+    /// Le turbo compressé doit garder la règle de traduction de turbo (détectée par « turbo » dans l'id)
+    /// et avoir un id distinct, sinon il partagerait le dossier du turbo complet.
+    @Test func compactTurboIsATurboWithItsOwnFolder() {
+        #expect(WhisperModel.turboCompact.id.contains("turbo"))
+        #expect(Set(WhisperModel.all.map(\.id)).count == WhisperModel.all.count)
+        #expect(WhisperModel.named(WhisperModel.turboCompact.id) == .turboCompact)
+        #expect(ModelStore.folder(for: .turboCompact) != ModelStore.folder(for: .turbo))
     }
 
     @Test func parakeetLivesInItsRepoFolder() {

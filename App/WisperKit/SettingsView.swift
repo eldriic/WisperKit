@@ -150,9 +150,9 @@ struct GeneralPage: View {
                             BlueSwitch(isOn: $app.translateToEnglish)
                         }
                     } else {
-                        // Parakeet ne traduit pas : le réglage est gardé mais grisé.
+                        // Parakeet et Cohere ne traduisent pas : le réglage est gardé mais grisé.
                         SettingsRow(title: L("Translate to English"),
-                                    description: L("Not available with Parakeet. Choose a Whisper model to translate.")) {
+                                    description: L("Not available with %@. Choose Canary or a Whisper model to translate.", app.activeModel.title)) {
                             BlueSwitch(isOn: .constant(false)).disabled(true)
                         }
                     }

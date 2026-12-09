@@ -16,6 +16,9 @@
 "1.1 GB" = "1,1 Go";
 "470 MB" = "470 Mo";
 "670 MB" = "670 Mo";
+"210 MB" = "210 Mo";
+"690 MB" = "690 Mo";
+"English, Spanish, German, French; translates to English" = "Anglais, espagnol, allemand, français ; traduit en anglais";
 "%@ GB" = "%@ Go";
 "Performance" = "Performances";
 "Use the graphics card (Vulkan)" = "Utiliser la carte graphique (Vulkan)";

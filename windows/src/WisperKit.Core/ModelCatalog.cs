@@ -7,31 +7,41 @@ public enum ModelEngine
     Whisper,
     /// <summary>sherpa-onnx : Parakeet TDT, un dossier de fichiers ONNX.</summary>
     Parakeet,
+    /// <summary>sherpa-onnx : Cohere Transcribe 2.0 Nano, un dossier de fichiers ONNX.</summary>
+    Cohere,
+    /// <summary>sherpa-onnx : NVIDIA Canary 180M Flash, un dossier de fichiers ONNX.</summary>
+    Canary,
 }
 
 /// <summary>Fichier d'un modèle en plusieurs parties, avec sa taille (pour la progression).</summary>
 public sealed record ModelFile(string Name, long Bytes);
 
 /// <summary>Modèles proposés dans les réglages.</summary>
-/// <param name="FileName">Fichier ggml (Whisper) ou nom du dossier local (Parakeet).</param>
+/// <param name="FileName">Fichier ggml (Whisper) ou nom du dossier local (modèles sherpa-onnx).</param>
 public sealed record WhisperModel(string Id, string Title, string Detail, string Size, string FileName)
 {
     private const string Base = "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/";
-    // Révision figée : les fichiers téléchargés sont toujours ceux qui ont été testés.
-    private const string ParakeetBase =
-        "https://huggingface.co/csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8/resolve/ed5d745623472f97cfc2e6c2916ee248798fc5a8/";
 
     public ModelEngine Engine { get; init; } = ModelEngine.Whisper;
 
-    /// <summary>Fichiers à télécharger dans le dossier du modèle (Parakeet) ; vide pour Whisper.</summary>
+    /// <summary>Fichiers à télécharger dans le dossier du modèle (sherpa-onnx) ; vide pour Whisper.</summary>
     public IReadOnlyList<ModelFile> Files { get; init; } = [];
 
-    /// <summary>Seul Whisper sait traduire vers l'anglais ; Parakeet transcrit toujours dans la langue parlée.</summary>
-    public bool CanTranslate => Engine == ModelEngine.Whisper;
+    /// <summary>Adresse des <see cref="Files"/>, à une révision figée du dépôt : les fichiers téléchargés
+    /// sont toujours ceux qui ont été testés.</summary>
+    public string FilesBase { get; init; } = "";
+
+    /// <summary>Whisper et Canary savent traduire vers l'anglais ; Parakeet et Cohere transcrivent toujours
+    /// dans la langue parlée.</summary>
+    public bool CanTranslate => Engine is ModelEngine.Whisper or ModelEngine.Canary;
+
+    /// <summary>Langues d'un modèle qui ne détecte pas la langue parlée (Canary, et Cohere dans sherpa-onnx) :
+    /// il faut lui en imposer une, voir <see cref="ExplicitLanguage"/>. Null = le modèle détecte la langue.</summary>
+    public IReadOnlyList<string>? ExplicitLanguages { get; init; }
 
     public Uri Url => new(Base + FileName);
 
-    public Uri UrlFor(ModelFile file) => new(ParakeetBase + file.Name);
+    public Uri UrlFor(ModelFile file) => new(FilesBase + file.Name);
 
     // Les textes « Detail » reprennent ceux de la version macOS (traductions partagées).
     public static readonly WhisperModel Turbo = new("large-v3-turbo-q5_0", "large-v3-turbo",
@@ -48,6 +58,7 @@ public sealed record WhisperModel(string Id, string Title, string Detail, string
         "Fastest, 25 European languages, no translation", "670 MB", "parakeet-tdt-0.6b-v3-int8")
     {
         Engine = ModelEngine.Parakeet,
+        FilesBase = "https://huggingface.co/csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8/resolve/ed5d745623472f97cfc2e6c2916ee248798fc5a8/",
         Files =
         [
             new("encoder.int8.onnx", 652_282_294),
@@ -57,7 +68,42 @@ public sealed record WhisperModel(string Id, string Title, string Detail, string
         ],
     };
 
-    public static IReadOnlyList<WhisperModel> All { get; } = [Parakeet, Turbo, Large, Small, BaseModel];
+    /// <summary>Cohere Transcribe 2.0 Nano (int4), même modèle que macOS. Il n'y a pas d'export sherpa-onnx
+    /// officiel : celui-ci vient de la communauté (choppli, Apache 2.0), corrigé pour l'ONNX Runtime 1.28
+    /// de sherpa-onnx 2.0.x. Dans sherpa-onnx la langue est obligatoire.</summary>
+    public static readonly WhisperModel Cohere = new("cohere-transcribe-2.0-nano-int4", "Cohere Transcribe",
+        "Very accurate, 14 languages, no translation", "690 MB", "cohere-transcribe-2.0-nano-int4")
+    {
+        Engine = ModelEngine.Cohere,
+        FilesBase = "https://huggingface.co/choppli/choppli-cohere-transcribe-2-nano-sherpa/resolve/9a7bd0840fd99dc24dd6191544b72938b94448f1/",
+        Files =
+        [
+            new("encoder.onnx", 378_953),
+            new("encoder.onnx.data", 375_134_208),
+            new("decoder.onnx", 362_820),
+            new("decoder.onnx.data", 311_586_816),
+            new("tokens.txt", 207_432),
+        ],
+        ExplicitLanguages = ["en", "fr", "de", "es", "it", "pt", "nl", "pl", "el", "ar", "ja", "zh", "vi", "ko"],
+    };
+
+    /// <summary>NVIDIA Canary 180M Flash (int8, export sherpa-onnx), traduit vers l'anglais.
+    /// macOS utilise Canary 1B v2 (25 langues), qui n'existe pas en export sherpa-onnx.</summary>
+    public static readonly WhisperModel Canary = new("canary-180m-flash-int8", "Canary",
+        "English, Spanish, German, French; translates to English", "210 MB", "canary-180m-flash-int8")
+    {
+        Engine = ModelEngine.Canary,
+        FilesBase = "https://huggingface.co/csukuangfj/sherpa-onnx-nemo-canary-180m-flash-en-es-de-fr-int8/resolve/9077164e0d3dd1d5353743e89ceaa1d3a770838c/",
+        Files =
+        [
+            new("encoder.int8.onnx", 132_678_643),
+            new("decoder.int8.onnx", 74_437_848),
+            new("tokens.txt", 53_555),
+        ],
+        ExplicitLanguages = ["en", "es", "de", "fr"],
+    };
+
+    public static IReadOnlyList<WhisperModel> All { get; } = [Parakeet, Cohere, Canary, Turbo, Large, Small, BaseModel];
     public static WhisperModel Default => Parakeet;
 
     public static WhisperModel Named(string? id) => All.FirstOrDefault(m => m.Id == id) ?? Default;
