@@ -61,6 +61,10 @@ public class ParityTests
         return data;
     }
 
+    [Fact]
+    public void DictationLanguagesMatch() =>
+        Assert.Equal(Cases("dictationLanguages").Select(e => e.GetString()!), DictationLanguages.All.Select(l => l.Code));
+
     public static TheoryData<int> LanguageCases()
     {
         var data = new TheoryData<int>();

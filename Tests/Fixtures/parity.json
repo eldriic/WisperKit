@@ -105,5 +105,7 @@
     { "requested": "it", "supported": ["en", "fr", "de", "es"], "system": "es", "expected": "es" },
     { "requested": null, "supported": ["en", "fr", "de", "es"], "system": "ja", "expected": "en" },
     { "requested": null, "supported": ["en", "fr"], "system": null, "expected": "en" }
-  ]
+  ],
+  "_dictationLanguagesComment": "Codes in the Dictation language menu, after Auto, in this order.",
+  "dictationLanguages": ["en", "fr", "de", "es", "it", "pt", "nl", "pl", "ru", "uk", "cs", "sk", "sl", "hr", "bg", "ro", "hu", "el", "da", "sv", "fi", "et", "lv", "lt", "mt", "ar", "ja", "zh", "ko", "vi"]
 }

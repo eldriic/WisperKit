@@ -189,3 +189,33 @@
 "Translate" = "Traduire";
 "Don't translate" = "Ne pas traduire";
 "Remove" = "Retirer";
+
+/* Langues de dictée */
+"German" = "Allemand";
+"Spanish" = "Espagnol";
+"Italian" = "Italien";
+"Portuguese" = "Portugais";
+"Dutch" = "Néerlandais";
+"Polish" = "Polonais";
+"Russian" = "Russe";
+"Ukrainian" = "Ukrainien";
+"Czech" = "Tchèque";
+"Slovak" = "Slovaque";
+"Slovenian" = "Slovène";
+"Croatian" = "Croate";
+"Bulgarian" = "Bulgare";
+"Romanian" = "Roumain";
+"Hungarian" = "Hongrois";
+"Greek" = "Grec";
+"Danish" = "Danois";
+"Swedish" = "Suédois";
+"Finnish" = "Finnois";
+"Estonian" = "Estonien";
+"Latvian" = "Letton";
+"Lithuanian" = "Lituanien";
+"Maltese" = "Maltais";
+"Arabic" = "Arabe";
+"Japanese" = "Japonais";
+"Chinese" = "Chinois";
+"Korean" = "Coréen";
+"Vietnamese" = "Vietnamien";

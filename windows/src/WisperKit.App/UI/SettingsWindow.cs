@@ -156,7 +156,7 @@ internal sealed class SettingsWindow : Window
             s.NeverUseClipboard ? null : Theme.Row(L("Restore clipboard"), L("Puts back what you had copied before dictating."),
                 new Switch(s.RestoreClipboard, v => _app.Update(x => x.RestoreClipboard = v))),
             Theme.Row(L("Dictation language"), L("Auto-detect works for most people; forcing a language avoids detection mistakes."),
-                Theme.PillMenu(s.DictationLanguage, [("auto", L("Auto-detect")), ("en", L("English")), ("fr", L("French"))],
+                Theme.PillMenu(s.DictationLanguage, LanguageOptions(),
                     v => _app.Update(x => x.DictationLanguage = v))),
             // Parakeet et Cohere ne traduisent pas : le réglage est gardé mais grisé.
             _app.ActiveModel.CanTranslate
@@ -207,12 +207,19 @@ internal sealed class SettingsWindow : Window
         body.Children.Add(Theme.Card(_app.Settings.Profiles.Select(p => (UIElement?)ProfileRow(p)).ToArray()));
     }
 
+    /// <summary>Menu « Langue de dictée » : « Auto », puis les langues triées dans la langue de l'interface.</summary>
+    private static List<(string Value, string Label)> LanguageOptions()
+    {
+        var compare = StringComparer.Create(new System.Globalization.CultureInfo(Localizer.Language), ignoreCase: true);
+        return [("auto", L("Auto-detect")), .. DictationLanguages.All.Select(l => (l.Code, L(l.Name))).OrderBy(o => o.Item2, compare)];
+    }
+
     /// <summary>Nom et suppression sur une ligne, réglages dessous : quatre menus ne tiennent pas à côté du nom.</summary>
     private StackPanel ProfileRow(AppProfile p)
     {
         var controls = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 12) };
         void Add(UIElement e) { if (e is FrameworkElement f) f.Margin = new Thickness(0, 0, 6, 0); controls.Children.Add(e); }
-        Add(Theme.PillMenu(p.Language ?? "", [("", L("Language")), ("auto", L("Auto-detect")), ("en", L("English")), ("fr", L("French"))],
+        Add(Theme.PillMenu(p.Language ?? "", [("", L("Language")), .. LanguageOptions()],
             v => _app.UpdateProfile(p with { Language = v.Length == 0 ? null : v })));
         Add(Theme.PillMenu(p.Insertion, [(null, L("Insert as")), ((InsertionMethod?)InsertionMethod.Paste, L("Paste")), (InsertionMethod.Type, L("Type"))],
             v => _app.UpdateProfile(p with { Insertion = v })));

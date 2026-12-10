@@ -95,6 +95,7 @@ struct Parity: Decodable, Sendable {
     var vocabularyEntries: [EntriesCase]
     var speechTrimmer: [TrimCase]
     var explicitLanguage: [LanguageCase]
+    var dictationLanguages: [String]
 
     static let cases: Parity = {
         let url = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
@@ -121,6 +122,10 @@ struct Parity: Decodable, Sendable {
     @Test(arguments: Parity.cases.vocabulary)
     func vocabulary(_ c: Parity.VocabularyCase) {
         #expect(Vocabulary(c.vocabulary).apply(to: c.input) == c.expected)
+    }
+
+    @Test func dictationLanguages() {
+        #expect(DictationLanguages.all.map(\.code) == Parity.cases.dictationLanguages)
     }
 
     @Test(arguments: Parity.cases.explicitLanguage)

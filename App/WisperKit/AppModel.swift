@@ -34,9 +34,11 @@ enum ModelState: Equatable {
 @MainActor
 @Observable
 final class AppModel {
-    static let languages: [(id: String, label: String)] = [
-        ("auto", "Auto-detect"), ("en", "English"), ("fr", "French"),
-    ]
+    /// Menu « Langue de dictée » : « Auto », puis les langues triées dans la langue de l'interface.
+    static var languageOptions: [(value: String, label: String)] {
+        [("auto", L("Auto-detect"))] + DictationLanguages.all.map { ($0.code, L($0.name)) }
+            .sorted { $0.1.localizedStandardCompare($1.1) == .orderedAscending }
+    }
 
     let dictation: DictationController
     let updater: Updater

@@ -142,7 +142,7 @@ struct GeneralPage: View {
                         }
                     }
                     SettingsRow(title: L("Dictation language"), description: L("Auto-detect works for most people; forcing a language avoids detection mistakes.")) {
-                        PillMenu(selection: $app.language, options: AppModel.languages.map { ($0.id, L($0.label)) })
+                        PillMenu(selection: $app.language, options: AppModel.languageOptions)
                     }
                     if app.activeModel.canTranslate {
                         SettingsRow(title: L("Translate to English"),
@@ -238,9 +238,8 @@ struct AppsPage: View {
                     .buttonStyle(PillButtonStyle(foreground: Theme.secondary)).help(L("Remove"))
             }
             HStack(spacing: 6) {
-                PillMenu(selection: binding(profile, \.language), options: [
-                    (nil, L("Language")), ("auto", L("Auto-detect")), ("en", L("English")), ("fr", L("French")),
-                ])
+                PillMenu(selection: binding(profile, \.language),
+                         options: [(nil, L("Language"))] + AppModel.languageOptions.map { (String?.some($0.value), $0.label) })
                 PillMenu(selection: binding(profile, \.insertion), options: [
                     (nil, L("Insert as")), (.paste, L("Paste")), (.type, L("Type")),
                 ])
