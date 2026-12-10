@@ -23,7 +23,7 @@
 
 ---
 
-WisperKit lives in your menu bar (or the notification area on Windows). Hit <kbd>⌃</kbd> <kbd>⌥</kbd> <kbd>D</kbd> (<kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>D</kbd> on Windows), talk, hit it again: [OpenAI Whisper](https://github.com/openai/whisper) transcribes your voice **locally** — on the Neural Engine via [WhisperKit by Argmax](https://github.com/argmaxinc/WhisperKit) on a Mac, via [whisper.cpp](https://github.com/ggerganov/whisper.cpp) on Windows — and the text is typed straight into the app you were using: a chat with an AI assistant, an email, your editor, a terminal.
+WisperKit lives in your menu bar (or the notification area on Windows). Hit <kbd>⌥</kbd> <kbd>Space</kbd> (<kbd>Alt</kbd> <kbd>Space</kbd> on Windows), talk, hit it again: [OpenAI Whisper](https://github.com/openai/whisper) transcribes your voice **locally** — on the Neural Engine via [WhisperKit by Argmax](https://github.com/argmaxinc/WhisperKit) on a Mac, via [whisper.cpp](https://github.com/ggerganov/whisper.cpp) on Windows — and the text is typed straight into the app you were using: a chat with an AI assistant, an email, your editor, a terminal.
 
 No account, no subscription, no audio ever leaves your computer.
 
@@ -85,20 +85,20 @@ A welcome window walks you through setup:
 1. **Microphone** — allow it when macOS asks.
 2. **Accessibility** — needed to type the text into other apps. Click **Open Settings** and enable WisperKit. Without it, WisperKit still works but only copies the text to your clipboard.
 3. **Model** — `Parakeet` (~630 MB) downloads once from Hugging Face; progress is shown in the menu.
-4. Put your cursor anywhere, press <kbd>⌃</kbd> <kbd>⌥</kbd> <kbd>D</kbd>, speak, press it again. Done.
+4. Put your cursor anywhere, press <kbd>⌥</kbd> <kbd>Space</kbd>, speak, press it again. Done.
 
 <p align="center"><img src="docs/images/settings-permissions.png" width="560" alt="Welcome and permissions"></p>
 
 ## Windows
 
-WisperKit for Windows is a native tray app with the same features: global shortcut (<kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>D</kbd> by default), auto-insert or clipboard-free typing, the wave indicator, English/French interface and the same models via [whisper.cpp](https://github.com/ggerganov/whisper.cpp) — on the CPU or the GPU through Vulkan (NVIDIA, AMD, Intel).
+WisperKit for Windows is a native tray app with the same features: global shortcut (<kbd>Alt</kbd> <kbd>Space</kbd> by default), auto-insert or clipboard-free typing, the wave indicator, English/French interface and the same models via [whisper.cpp](https://github.com/ggerganov/whisper.cpp) — on the CPU or the GPU through Vulkan (NVIDIA, AMD, Intel).
 
 Requirements: **Windows 10 (1809) or 11**, x64 or ARM64, ~1 GB of free disk space for the default model.
 
 1. Download [`WisperKit-Setup-x64.exe`](https://github.com/eldriic/WisperKit/releases/latest/download/WisperKit-Setup-x64.exe) (or [`WisperKit-Setup-arm64.exe`](https://github.com/eldriic/WisperKit/releases/latest/download/WisperKit-Setup-arm64.exe) on a Snapdragon PC).
 2. The installer isn't signed yet: Edge and Chrome may hold it as *not commonly downloaded*. Open the downloads list (<kbd>Ctrl</kbd> <kbd>J</kbd>) and choose **Keep**.
 3. Run it. If **SmartScreen** warns you, click **More info → Run anyway**. It installs for you only by default (no administrator rights); choose **Install for all users** in the first dialog to put it in Program Files instead.
-4. A welcome window opens: the model (`Parakeet`, ~670 MB) downloads once, then press <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>D</kbd> anywhere.
+4. A welcome window opens: the model (`Parakeet`, ~670 MB) downloads once, then press <kbd>Alt</kbd> <kbd>Space</kbd> anywhere.
 
 <p align="center"><img src="docs/images/windows-settings-general.png" width="560" alt="WisperKit for Windows: welcome guide and settings"></p>
 
@@ -110,7 +110,7 @@ WisperKit lives in the notification area (click the icon for the menu). No Acces
 
 | Action | Default |
 | --- | --- |
-| Start / stop dictation | <kbd>⌃</kbd> <kbd>⌥</kbd> <kbd>D</kbd> on macOS, <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>D</kbd> on Windows (change it in **Settings → Keyboard**) |
+| Start / stop dictation | <kbd>⌥</kbd> <kbd>Space</kbd> on macOS, <kbd>Alt</kbd> <kbd>Space</kbd> on Windows (change it in **Settings → Keyboard**) |
 | Cancel while listening | <kbd>Esc</kbd> |
 | Push-to-talk | **Settings → Keyboard → Mode → Hold** |
 | Copy the last dictation | WisperKit menu → **Last dictation** |
@@ -164,7 +164,7 @@ A diagnostic log is written to `~/Library/Logs/WisperKit/wisperkit.log` (`envoiT
 <details>
 <summary><b>Nothing happens when I press the shortcut</b></summary>
 
-Check the menu bar icon: the model may still be downloading or loading. Another app may also use <kbd>⌃</kbd> <kbd>⌥</kbd> <kbd>D</kbd> — pick another shortcut in **Settings → Keyboard**.
+Check the menu bar icon: the model may still be downloading or loading. Another app may also use <kbd>⌥</kbd> <kbd>Space</kbd> — pick another shortcut in **Settings → Keyboard**.
 
 </details>
 
@@ -278,7 +278,7 @@ WisperKit was **vibe-coded**: designed and built through conversation with an AI
 
 ## En français
 
-**WisperKit** est une app de dictée pour macOS et Windows, 100 % locale : un raccourci (<kbd>⌃</kbd> <kbd>⌥</kbd> <kbd>D</kbd>), tu parles, et le texte s'écrit tout seul là où se trouve ton curseur. La transcription utilise Whisper sur ta machine (Neural Engine du Mac, CPU ou carte graphique sur PC) : aucun son ne quitte l'ordinateur.
+**WisperKit** est une app de dictée pour macOS et Windows, 100 % locale : un raccourci (<kbd>⌥</kbd> <kbd>Espace</kbd>), tu parles, et le texte s'écrit tout seul là où se trouve ton curseur. La transcription utilise Whisper sur ta machine (Neural Engine du Mac, CPU ou carte graphique sur PC) : aucun son ne quitte l'ordinateur.
 
 Site : [wisperkit.eldriic.com](https://wisperkit.eldriic.com).
 
@@ -292,6 +292,6 @@ Site : [wisperkit.eldriic.com](https://wisperkit.eldriic.com).
 
 **Vocabulaire** : dans **Réglages → Vocabulaire**, un mot par ligne (`KQL`) pour qu'il soit toujours écrit ainsi, même légèrement mal entendu, ou un remplacement (`edr -> EDR`) pour corriger ce que le modèle entend mal. Le micro se choisit dans **Réglages → Général**.
 
-**Windows** : télécharge [`WisperKit-Setup-x64.exe`](https://github.com/eldriic/WisperKit/releases/latest/download/WisperKit-Setup-x64.exe) (ou [`-arm64`](https://github.com/eldriic/WisperKit/releases/latest/download/WisperKit-Setup-arm64.exe) sur un PC Snapdragon), lance-le (sans droits administrateur, ou pour tous les utilisateurs au choix), puis si SmartScreen s'affiche : **Informations complémentaires → Exécuter quand même**. L'installeur n'étant pas encore signé, Edge ou Chrome peuvent retenir le téléchargement : ouvre la liste des téléchargements (<kbd>Ctrl</kbd> <kbd>J</kbd>) et choisis **Conserver**. Raccourci par défaut : <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>D</kbd>.
+**Windows** : télécharge [`WisperKit-Setup-x64.exe`](https://github.com/eldriic/WisperKit/releases/latest/download/WisperKit-Setup-x64.exe) (ou [`-arm64`](https://github.com/eldriic/WisperKit/releases/latest/download/WisperKit-Setup-arm64.exe) sur un PC Snapdragon), lance-le (sans droits administrateur, ou pour tous les utilisateurs au choix), puis si SmartScreen s'affiche : **Informations complémentaires → Exécuter quand même**. L'installeur n'étant pas encore signé, Edge ou Chrome peuvent retenir le téléchargement : ouvre la liste des téléchargements (<kbd>Ctrl</kbd> <kbd>J</kbd>) et choisis **Conserver**. Raccourci par défaut : <kbd>Alt</kbd> <kbd>Espace</kbd>.
 
 Projet *vibe-codé* (construit en dialoguant avec un assistant de code IA), partagé tel quel sous licence MIT.

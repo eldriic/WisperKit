@@ -7,7 +7,7 @@ import ServiceManagement
 import WisperKitCore
 
 extension KeyboardShortcuts.Name {
-    static let toggleDictation = Self("toggleDictation", initial: .init(.d, modifiers: [.control, .option]))
+    static let toggleDictation = Self("toggleDictation", initial: .init(.space, modifiers: [.option]))
     /// Actif seulement pendant l'écoute, pour ne pas voler Échap au reste du système.
     static let cancelDictation = Self("cancelDictation", initial: .init(.escape))
 }

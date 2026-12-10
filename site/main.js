@@ -200,7 +200,7 @@
     detect().then(apply);
     // Le raccourci par défaut de la démo, version Windows.
     const keys = document.querySelector('.demo__keys');
-    if (keys) keys.innerHTML = '<kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>D</kbd> to start, again to stop';
+    if (keys) keys.innerHTML = '<kbd>Alt</kbd> <kbd>Space</kbd> to start, again to stop';
   }
 
   /* ---------- After a Windows download: what the browser and SmartScreen will ask ---------- */

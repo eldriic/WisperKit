@@ -7,10 +7,10 @@ using static WisperKit.App.Platform.NativeMethods;
 
 namespace WisperKit.App.Platform;
 
-/// <summary>Raccourci au format « Ctrl+Alt+D ».</summary>
+/// <summary>Raccourci au format « Alt+Space ».</summary>
 internal readonly record struct Shortcut(bool Ctrl, bool Alt, bool Shift, bool Win, int VirtualKey)
 {
-    public static Shortcut Default { get; } = Parse("Ctrl+Alt+D")!.Value;
+    public static Shortcut Default { get; } = Parse("Alt+Space")!.Value;
 
     /// <summary>Raccourci lu, ou null s'il est illisible ou refusé par <see cref="ShortcutRules"/>.</summary>
     public static Shortcut? Parse(string? text)

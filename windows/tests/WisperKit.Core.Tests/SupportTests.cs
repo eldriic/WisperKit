@@ -237,7 +237,7 @@ public class SettingsTests
         Assert.Equal("en", fresh.InterfaceLanguage);
         Assert.Equal("auto", fresh.DictationLanguage);
         Assert.False(fresh.TranslateToEnglish);
-        Assert.Equal("Ctrl+Alt+D", fresh.Shortcut);
+        Assert.Equal("Alt+Space", fresh.Shortcut);
         fresh.NeverUseClipboard = true;
         fresh.Mode = TriggerMode.Hold;
         fresh.Save(path);

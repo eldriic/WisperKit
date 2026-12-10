@@ -56,7 +56,7 @@ Copyright: Copyright (c) 2026 eldriic
 LicenseUrl: https://github.com/eldriic/WisperKit/blob/main/LICENSE
 ShortDescription: Private, on-device Whisper dictation — press a shortcut, speak, and the text appears at your cursor.
 Description: |-
-  WisperKit lives in the notification area. Press Ctrl+Alt+D, speak, press it again: OpenAI Whisper
+  WisperKit lives in the notification area. Press Alt+Space, speak, press it again: OpenAI Whisper
   transcribes your voice locally (CPU or GPU via Vulkan) and the text is typed into the app you were
   using. Optional translation to English, clipboard-free typing, English and French interface.
   No account, no subscription, no audio leaves your PC.

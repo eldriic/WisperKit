@@ -72,7 +72,7 @@
         <section id="overview">
           <h1>What is WisperKit?</h1>
           <p class="lead">A menu bar app for macOS and a notification-area app for Windows that turns your voice into text, typed wherever your cursor is.</p>
-          <p>Press <kbd>⌃</kbd> <kbd>⌥</kbd> <kbd>D</kbd> (<kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>D</kbd> on Windows), talk, press it again. <a href="https://github.com/openai/whisper">OpenAI Whisper</a> transcribes your voice locally (on the Neural Engine through <a href="https://github.com/argmaxinc/WhisperKit">WhisperKit by Argmax</a> on a Mac, through <a href="https://github.com/ggerganov/whisper.cpp">whisper.cpp</a> on Windows) and the text lands in the app you were using: a chat, an email, your editor, a terminal.</p>
+          <p>Press <kbd>⌥</kbd> <kbd>Space</kbd> (<kbd>Alt</kbd> <kbd>Space</kbd> on Windows), talk, press it again. <a href="https://github.com/openai/whisper">OpenAI Whisper</a> transcribes your voice locally (on the Neural Engine through <a href="https://github.com/argmaxinc/WhisperKit">WhisperKit by Argmax</a> on a Mac, through <a href="https://github.com/ggerganov/whisper.cpp">whisper.cpp</a> on Windows) and the text lands in the app you were using: a chat, an email, your editor, a terminal.</p>
           <p>No account, no subscription, and no audio ever leaves your computer.</p>
           <figure>
             <img class="shot" src="assets/hud-voix.png" width="640" height="280" alt="The WisperKit recording indicator: a pill with colored waves and a 0:04 timer" loading="lazy">
@@ -105,7 +105,7 @@ brew install --cask wisperkit</code></pre><button class="copy" type="button" dat
             <li><strong>Microphone:</strong> allow it when macOS asks.</li>
             <li><strong>Accessibility:</strong> needed to type into other apps. Without it, WisperKit still works but only copies the text to your clipboard.</li>
             <li><strong>Model:</strong> <code>large-v3-turbo</code> (about 1.6 GB) downloads once from Hugging Face; progress shows in the menu.</li>
-            <li>Put your cursor anywhere, press <kbd>⌃</kbd> <kbd>⌥</kbd> <kbd>D</kbd>, speak, press it again.</li>
+            <li>Put your cursor anywhere, press <kbd>⌥</kbd> <kbd>Space</kbd>, speak, press it again.</li>
           </ol>
           <figure><img class="shot" src="assets/settings-permissions.png" width="1520" height="1080" alt="WisperKit welcome guide with microphone and accessibility both allowed" loading="lazy"></figure>
         </section>
@@ -117,7 +117,7 @@ brew install --cask wisperkit</code></pre><button class="copy" type="button" dat
             <li>Download <a href="https://github.com/eldriic/WisperKit/releases/latest/download/WisperKit-Setup-x64.exe"><code>WisperKit-Setup-x64.exe</code></a>, or <a href="https://github.com/eldriic/WisperKit/releases/latest/download/WisperKit-Setup-arm64.exe"><code>WisperKit-Setup-arm64.exe</code></a> on a Snapdragon PC.</li>
             <li>The installer isn’t signed yet, so Edge and Chrome may hold the download as <em>not commonly downloaded</em>: open the downloads list (<kbd>Ctrl</kbd> <kbd>J</kbd>), then choose Keep.</li>
             <li>Run the setup. If SmartScreen appears, click More info, then Run anyway. It installs for you only, without administrator rights; choose Install for all users in the first dialog to put it in Program Files instead.</li>
-            <li>The welcome window downloads <code>large-v3-turbo</code> (about 550 MB) once. Then press <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>D</kbd> anywhere.</li>
+            <li>The welcome window downloads <code>large-v3-turbo</code> (about 550 MB) once. Then press <kbd>Alt</kbd> <kbd>Space</kbd> anywhere.</li>
           </ol>
           <p>WisperKit lives in the notification area: click its icon for the menu. No Accessibility permission is needed on Windows; if the microphone is blocked, the welcome window links to Settings, Privacy, Microphone.</p>
           <figure>
@@ -131,7 +131,7 @@ brew install --cask wisperkit</code></pre><button class="copy" type="button" dat
           <table>
             <thead><tr><th scope="col">Action</th><th scope="col">Default</th></tr></thead>
             <tbody>
-              <tr><td>Start or stop dictation</td><td><kbd>⌃</kbd> <kbd>⌥</kbd> <kbd>D</kbd> on Mac, <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>D</kbd> on Windows</td></tr>
+              <tr><td>Start or stop dictation</td><td><kbd>⌥</kbd> <kbd>Space</kbd> on Mac, <kbd>Alt</kbd> <kbd>Space</kbd> on Windows</td></tr>
               <tr><td>Cancel while listening</td><td><kbd>Esc</kbd></td></tr>
               <tr><td>Push-to-talk</td><td>Settings, Keyboard, Mode: Hold</td></tr>
               <tr><td>Copy the last dictation</td><td>WisperKit menu, Last dictation</td></tr>

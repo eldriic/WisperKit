@@ -28,8 +28,8 @@ public sealed class AppSettings
     public List<AppProfile> Profiles { get; set; } = [];
     /// <summary>Nom du micro (WaveIn) ; null = micro par défaut de Windows.</summary>
     public string? Microphone { get; set; }
-    /// <summary>Raccourci au format « Ctrl+Alt+D ».</summary>
-    public string Shortcut { get; set; } = "Ctrl+Alt+D";
+    /// <summary>Raccourci au format « Alt+Space ».</summary>
+    public string Shortcut { get; set; } = "Alt+Space";
     public bool Onboarded { get; set; }
     /// <summary>Carte graphique via Vulkan (Windows). Coupé automatiquement après un plantage du pilote.</summary>
     public bool UseGpu { get; set; } = true;
